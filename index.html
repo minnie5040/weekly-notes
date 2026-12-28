@@ -40,7 +40,7 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 </style></head><body>
 <main>
 <h1>주간 업무 정리</h1><p id="head" hidden><span class="dim">플레이 코드</span> <b id="codeNow"></b><button class="link" id="copy">복사</button><button class="link" id="leave">방 나가기</button></p>
-<div class="cols"><table><thead><tr><th>이름</th><th>상태</th><th>비고</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="newer" class="r" hidden>새 버전이 나왔어요. <button class="link" id="reload">새로고침</button></p><div class="cols"><table><thead><tr><th>이름</th><th>상태</th><th>비고</th></tr></thead><tbody id="rows"></tbody></table>
 <div id="right"><div id="game"><div id="body" aria-live="polite"><p>연결하는 중이에요.</p></div><div id="wait"></div>
 <form id="entry" hidden><label>이름<input id="ename" maxlength="8" autocomplete="off"></label><label>플레이 코드<input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>코드로 참가</button><button type="button" id="make">새 방 만들기</button></form>
 <form id="join" hidden><input id="name" maxlength="8" placeholder="이름" aria-label="이름" autocomplete="off"><button>참가</button></form></div>
@@ -65,7 +65,7 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 </main>
 <button id="dock" aria-label="접기, 펼치기"><i></i></button>
 <script src="mqtt.min.js?v=5.10.4"></script>
-<script src="net.js?v=3"></script>
+<script src="net.js?v=7"></script>
 <script>
 {
 /*LOGIC*/
@@ -102,7 +102,7 @@ function newGame(people){
   const own=Array.from({length:MAFS},(_,i)=>['maf',i?bots.pop():m,fakes[i]]); // 마지막은 그 판에 없는 가짜 직업
   shuffle([...hum,...bots]).forEach((u,i)=>own.push([town[i],u]));
   const chars=shuffle(own),cast=shuffle(CAST).slice(0,SIZE);
-  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v:6,cast,order:people.map(p=>({id:p.id,name:p.name})),sub:{},deal:btoa(JSON.stringify(chars))};
+  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v:7,cast,order:people.map(p=>({id:p.id,name:p.name})),sub:{},deal:btoa(JSON.stringify(chars))};
 }
 const GHOST=['pas','sus','odd','tru','ask','agr','lie']; // 나간 사람이 낼 수 있는 카드
 const lastTalk=S=>S.round>1?S.talk.filter(e=>e.d===S.day&&e.r===S.round-1):S.talk.filter(e=>e.d===S.day-1&&e.r===ROUNDS);
@@ -234,13 +234,15 @@ function run(g,docs){
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
 const DENY='이 계정은 볼 수만 있어요. 만든 사람에게 편집할 수 있는 권한으로 초대해 달라고 하세요.';
+const BUILD=7; // 규칙이나 화면을 바꿀 때 version.json과 함께 올린다
+let newer=0;
 let store=null,uid='',game=null,seats={},mine=null,ready=false,busy=0,chain=Promise.resolve(),err='',seen='',solo=false;
 const cls=document.body.classList;
 
 function local(){let s={},g=null;const f=[];const fire=()=>f.forEach(x=>x(s,g));
   return{sub(cb){f.push(cb);fire()},async seat(id,d){s={...s};d?s[id]=d:delete s[id];fire()},async game(d){g=d;fire()},chats(){},chat(){}}}
 function remote(db,code){
-  const base='rooms/'+code+'/',S=db.collection(base+'seats'),G=db.doc(base+'state/game'),C=db.collection(base+'chat'),off=[];
+  const base='rooms/'+code+'/',S=db.collection(base+'seats'),G=db.doc(base+'state/g'+BUILD),C=db.collection(base+'chat'),off=[];
   return{sub(cb){let s=null,g,gd=false;const go=()=>s&&gd&&cb(s,g);
       const bad=e=>{err='연결이 끊겼어요. 페이지를 새로 고쳐 주세요.';draw()};
       off.push(S.onSnapshot(q=>{if(q.metadata.fromCache&&!q.metadata.hasPendingWrites&&!s)return;s={};q.docs.forEach(d=>s[d.id]=d.data());go()},bad));
@@ -257,8 +259,8 @@ const drop=id=>{const d={...seats[id],name:null};seats={...seats,[id]:d};if(id==
 
 
 function state(){
-  const people=Object.entries(seats).filter(([,s])=>s&&!s.bot&&typeof s.name==='string').sort((a,b)=>(a[1].at||0)-(b[1].at||0)).slice(0,4).map(([id,s])=>({id,name:s.name}));
-  if(!game||game.over||game.v!==6)return{phase:'lobby',people};
+  const people=Object.entries(seats).filter(([,s])=>s&&!s.bot&&typeof s.name==='string'&&s.ver===BUILD).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).slice(0,4).map(([id,s])=>({id,name:s.name}));
+  if(!game||game.over||game.v!==BUILD)return{phase:'lobby',people};
   try{return{...run(game,seats),people,in:game.order.some(p=>p.id===uid)}}catch(e){console.error(e);return{phase:'lobby',people}}
 }
 let netMsg='',dbase=null,code='',want='',chats={},myChat=null,lastC='';
@@ -270,7 +272,7 @@ function drawChat(S){
 }
 let map=[],D={k:'',v:{}};
 const opts=a=>'<div class="opts">'+a.map(([t,f])=>`<button data-o="${map.push(f)-1}">${esc(t)}</button>`).join('')+'</div>';
-const begin=()=>{const p=state().people;if(!p.length)return;const g=newGame(p);game=g;write(st=>st.game(g));draw()};
+const begin=()=>{const now=state(),p=now.people;if(!p.length||!['lobby','end'].includes(now.phase))return;const g=newGame(p);game=g;write(st=>st.game(g));draw()};
 const own=S=>S.C.flatMap((c,i)=>c[1]===uid?[i]:[]),myMaf=S=>own(S).some(i=>S.C[i][0]==='maf');
 const sel=(i,f,list,v,lab,hide)=>`<select data-c="${i}" data-f="${f}" aria-label="${lab}"${hide?' hidden':''}>${list.map(([k,t])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const isGhost=S=>S.phase==='talk'&&own(S).some(i=>!S.alive[i]);
@@ -314,6 +316,7 @@ function undo(){
   const S=state();if(!S.wait?.length||S.wait.some(p=>p.id===uid)||mine?.g!==game.id)return;
   const a={...mine.a};delete a['s'+S.k];put({a});
 }
+const stale=()=>Object.values(seats).filter(x=>x&&!x.bot&&typeof x.name==='string'&&x.ver!==BUILD).map(x=>esc(x.name)).join(', ');
 const mafText=n=>`마피아는 ${MAFS}명이고, ${n>=3?'그중 한 명은 반드시 사람이에요.':'그중에 사람이 있을 수도 없을 수도 있어요.'}`;
 function view(S){
   map=[];
@@ -322,7 +325,7 @@ function view(S){
     if(S.phase==='end'){
       const w=S.win==='cit';
       h=`<h2>${w?'시민 승리':'마피아 승리'}${S.in?myMaf(S)===!w?', 내가 이겼어요':', 내가 졌어요':''}</h2><p>${w?'마피아를 모두 찾았어요.':'마피아를 다 찾지 못했어요.'} 마피아: ${S.C.flatMap((c,i)=>c[0]==='maf'?[`<b class="r">${NAMES[i]}</b> (${esc(who(c[1]))})`]:[]).join(', ')}</p>`;
-    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 캐릭터 ${SIZE}명 중 ${SIZE-S.people.length}명은 봇이 맡아요.</p><p>${mafText(S.people.length)}</p>`;
+    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 캐릭터 ${SIZE}명 중 ${SIZE-S.people.length}명은 봇이 맡아요.</p>${stale()?`<p class="r">예전 화면을 열어둔 사람: ${stale()}. 새로고침해야 같이 할 수 있어요.</p>`:''}<p>${mafText(S.people.length)}</p>`;
     if(S.phase==='end'&&S.in)h+=history(S);
     if(!mine?.name)return h;
     return h+opts([[S.phase==='end'?'한 판 더':'시작하기',begin],...S.people.filter(p=>p.id!==uid).map(p=>[p.name+' 빼기',()=>drop(p.id)])]);
@@ -358,7 +361,7 @@ function grid(S,me){
 }
 let last='',lastLog='',lastW='',lastR='';
 function draw(){
-  $('head').hidden=!code||!store;$('codeNow').textContent=code;$('entry').hidden=!dbase||!!store;
+  $('head').hidden=!code||!store;$('newer').hidden=!newer;$('codeNow').textContent=code;$('entry').hidden=!dbase||!!store;
   if(!store&&dbase){
     $('rows').innerHTML=lastR=NAMES.map(n=>`<tr><td>${n}</td><td></td><td></td></tr>`).join('');
     const h=(err?`<p class="r">${esc(err)}</p>`:'')+(netMsg?`<p class="${/끊겼/.test(netMsg)?'r':'dim'}">${esc(netMsg)}</p>`:'')+'<h2>방에 들어가기</h2><p>친구에게 받은 코드를 넣거나 새 방을 만드세요.</p>';if(h!==last)$('body').innerHTML=last=h;
@@ -400,6 +403,7 @@ document.addEventListener('click',e=>{
   if(b.id==='dock')toggle();
   if(b.id==='copy')navigator.clipboard.writeText(code).then(()=>{b.textContent='복사했어요'},()=>{b.textContent='직접 적어 주세요'}).then(()=>setTimeout(()=>{b.textContent='복사'},2000));
   if(b.id==='make')makeRoom();
+  if(b.id==='reload')location.replace(location.pathname+'?b='+newer+location.hash);
   if(b.id==='leave')leave();
   if(b.id==='quit'){if(b.dataset.sure){delete b.dataset.sure;b.textContent='이번 판 그만두기';game={over:true};write(st=>st.game({over:true}));draw()}else{b.dataset.sure=1;b.textContent='모두의 판이 끝나요. 한 번 더 누르면 그만둬요.';setTimeout(()=>{delete b.dataset.sure;b.textContent='이번 판 그만두기'},4000)}}
 });
@@ -407,12 +411,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing)toggle()});
 addEventListener('visibilitychange',draw);
 function seat(n){
   const used=Object.entries(seats).filter(([k])=>k!==uid).map(([,s])=>s.name);let k=2,x=n;while(used.includes(x))x=n+k++;
-  ls('mafia-name',n);put({name:x,at:Date.now()})}
+  ls('mafia-name',n);put({name:x,at:Date.now(),ver:BUILD})}
 $('join').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();n?seat(n):$('name').focus()};
 $('say').onsubmit=e=>{e.preventDefault();const x=$('msg').value.trim();if(!x)return;
   const c={name:mine?.name||game?.order?.find(p=>p.id===uid)?.name||'?',msgs:[...((myChat||chats[uid])?.msgs||[]),{t:Date.now(),x}].slice(-50)};
   $('msg').value='';myChat=c;$('chat').scrollTop=1e6;write(st=>st.chat(uid,c));draw();$('chat').scrollTop=1e6};
 const go=(st,id)=>{store=st;uid=id;st.chats(c=>{if(store!==st)return;chats=c;if(!busy&&(c[uid]?.msgs?.at(-1)?.t||0)>=(myChat?.msgs.at(-1).t||0))myChat=null;draw()});st.sub((s,g)=>{if(store!==st)return;latest=[s,g];ready=true;sync();
+    if(!busy&&mine?.name&&!(mine.ver>=BUILD))put({ver:BUILD});
     if(want){const n=want;want='';const S=state();if(!mine?.name&&['lobby','end'].includes(S.phase)&&S.people.length<4)seat(n);else if(!mine?.name&&S.people.length>=4)err='이 방은 이미 4명이에요.'}
     draw()})};
 const askName=()=>{const n=$('ename').value.trim();if(!n){err='이름을 써 주세요.';draw();$('ename').focus()}else ls('mafia-name',n);return n};
@@ -444,6 +449,8 @@ async function boot(d){
 }
 addEventListener('net',e=>{netMsg=e.detail;draw()});
 $('jobs').innerHTML=Object.keys(SKILL).map(k=>`<b>${ROLE[k]}</b>: ${SKILL[k]}`).join('<br>');
+const checkBuild=async()=>{try{const v=(await(await fetch('version.json',{cache:'no-store'})).json()).build;if(v>BUILD&&v!==newer){newer=v;draw()}}catch{}};
+checkBuild();setInterval(checkBuild,60000);addEventListener('visibilitychange',()=>document.hidden||checkBuild());
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({en:$('ename').value,co:$('code').value,m:$('msg').value,n:$('name').value,D,fold:cls.contains('fold')}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
