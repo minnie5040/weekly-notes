@@ -1,103 +1,72 @@
-// 서버 없이 브라우저끼리 연결하는 저장소.
-// 방을 만든 사람(방장)의 브라우저가 기록을 갖고 있고, 나머지는 방장에게 연결한다.
+// 서버 없이 쓰는 저장소. 공개 MQTT 중계 서버 두 곳에 같은 내용을 함께 보내서 한 곳이 막혀도 이어진다.
+// 내용은 플레이 코드로 만든 키로 암호화한다. 중계 서버는 마지막 값을 최대 이틀 보관한다.
 (() => {
-  const PRE = 'weekly-notes-m5-', OPTS = window.PEER_OPTS || {}, meta = { fromCache: false, hasPendingWrites: false };
-  const KEY = /^(?:(?:seats|chat)\/[\w-]{1,40}|state\/game)$/, wait = ms => new Promise(r => setTimeout(r, ms));
-  const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+  const O = window.NET_OPTS || { urls: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], version: 5 };
+  const KEY = /^(?:(?:seats|chat)\/[\w-]{1,40}|state\/game|meta)$/, KEEP = 2 * 24 * 3600, meta = { fromCache: false, hasPendingWrites: false };
+  const enc = new TextEncoder(), dec = new TextDecoder(), wait = ms => new Promise(r => setTimeout(r, ms));
   const snap = (id, v) => ({ id, exists: v !== undefined, data: () => v, metadata: meta });
   const split = p => { const a = p.split('/'); return [a[1], a.slice(2).join('/')]; };
-  const say = t => dispatchEvent(new CustomEvent('net', { detail: t }));
-  const HOST = '내가 방장이에요. 이 창을 닫으면 모두의 게임이 멈춰요.', LOST = '방장과 연결이 끊겼어요. 다시 연결하는 중이에요.';
-  let room = null; // 한 번에 방 하나
+  let note = '', room = null;
+  const say = t => { if (t !== note) { note = t; dispatchEvent(new CustomEvent('net', { detail: t })); } };
 
-  const openPeer = id => new Promise((ok, no) => {
-    const p = id ? new Peer(id, OPTS) : new Peer(OPTS), t = setTimeout(() => { p.destroy(); no({ type: 'timeout' }); }, 12000);
-    p.on('open', () => { clearTimeout(t); ok(p); });
-    p.on('error', e => { clearTimeout(t); if (!p.open) p.destroy(); no(e); });
-    p.on('disconnected', () => setTimeout(() => { if (!p.destroyed && p.disconnected) p.reconnect(); }, 2000));
-  });
-  const connect = (p, code) => new Promise((ok, no) => {
-    const c = p.connect(PRE + code, { reliable: true }), t = setTimeout(() => { c.close(); no({ type: 'timeout' }); }, 12000);
-    const bad = e => { if (e.type === 'peer-unavailable') { clearTimeout(t); p.off('error', bad); no(e); } };
-    p.on('error', bad);
-    c.on('open', () => { clearTimeout(t); p.off('error', bad); ok(c); });
-  });
+  async function secrets(code) {
+    const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('weekly-notes-m5'), iterations: 300000 }, raw, 384));
+    return { topic: 'wn5/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('') + '/', key: await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+  }
 
-  function base(code) {
-    const r = { code, docs: {}, pend: {}, subs: new Set(), ready: false, dead: false };
-    r.view = () => { const d = { ...r.docs }; for (const k in r.pend) { if (r.pend[k].v === null) delete d[k]; else d[k] = r.pend[k].v; } return d; };
+  async function open(code) {
+    const { topic, key } = await secrets(code);
+    const r = { code, docs: {}, subs: new Set(), ready: false, up: 0 }; // docs: 이름 -> {t, v}
+    r.view = () => Object.fromEntries(Object.entries(r.docs).filter(([, d]) => d.v !== null).map(([k, d]) => [k, d.v]));
     r.tell = () => { if (r.ready) { const d = r.view(); [...r.subs].forEach(f => f(d)); } };
-    return r;
-  }
-
-  async function host(code) {
-    const r = base(code), store = 'host-' + code, conns = new Set();
-    try { r.docs = JSON.parse(ls(store)) || {}; } catch {}
-    for (let i = 0; ; i++) { // 새로고침 직후에는 이전 연결이 잠깐 남아 있을 수 있다
-      try { r.peer = await openPeer(PRE + code); break; } catch (e) { if (e.type !== 'unavailable-id' || i >= 4) throw e; await wait(1500); }
-    }
-    ls(store, JSON.stringify(r.docs)); ls('host-last', code);
-    const apply = (k, v) => {
-      if (!KEY.test(k) || v !== null && (typeof v !== 'object' || Array.isArray(v)) || JSON.stringify(v).length > 60000) return false;
-      if (v !== null && !(k in r.docs) && Object.keys(r.docs).length >= 60) return false;
-      r.docs = { ...r.docs }; if (v === null) delete r.docs[k]; else r.docs[k] = v;
-      ls(store, JSON.stringify(r.docs));
-      const m = { docs: r.docs }; conns.forEach(c => c.open && c.send(m)); r.tell(); return true;
+    const take = async (name, buf) => {
+      const k = name.slice(topic.length); if (!KEY.test(k) || buf.length < 29 || buf.length > 90000) return;
+      try {
+        const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12), additionalData: enc.encode(k) }, key, buf.slice(12))));
+        if (m.v !== null && (typeof m.v !== 'object' || Array.isArray(m.v)) || !(m.t > (r.docs[k]?.t || 0))) return;
+        r.docs[k] = { t: m.t, v: m.v }; r.tell();
+      } catch {}
     };
-    r.peer.on('connection', c => {
-      c.on('open', () => { conns.add(c); c.send({ docs: r.docs }); });
-      c.on('data', m => { if (!m) return; if (m.ping) return c.send({ pong: 1 }); if (typeof m.k === 'string') { const ok = apply(m.k, m.v ?? null); c.send({ ack: m.n, ok }); } });
-      const gone = () => conns.delete(c); c.on('close', gone); c.on('error', gone);
+    let subscribed; const first = new Promise(ok => { subscribed = ok; });
+    r.links = O.urls.map(u => {
+      const c = mqtt.connect(u, { protocolVersion: O.version, clean: true, connectTimeout: 8000, reconnectPeriod: 3000, keepalive: 30, clientId: 'wn5-' + crypto.randomUUID().slice(0, 13) });
+      let on = false;
+      c.on('connect', () => { c.subscribe(topic + '#', { qos: 1 }, e => { if (!e) { if (!on) { on = true; r.up++; } say(''); subscribed(true); } }); });
+      c.on('close', () => { if (on) { on = false; if (!--r.up && room === r) say('연결이 끊겼어요. 다시 연결하는 중이에요.'); } });
+      c.on('message', (n, b) => take(n, new Uint8Array(b))); c.on('error', () => {});
+      return c;
     });
-    r.write = async (k, v) => { if (!apply(k, v)) throw { code: 'rejected' }; };
-    r.stop = () => { r.dead = true; r.peer.destroy(); };
-    r.ready = true; say(HOST); return r;
-  }
-
-  async function guest(code) {
-    const r = base(code), jobs = new Map(); let n = 0, conn, miss = 0, busy = false;
-    r.peer = await openPeer();
-    const attach = c => {
-      conn = c; miss = 0;
-      c.on('data', m => {
-        miss = 0; if (!m || r.dead) return;
-        if (m.docs) { r.docs = m.docs; r.ready = true; r.tell(); }
-        if (m.ack && jobs.has(m.ack)) { const j = jobs.get(m.ack); jobs.delete(m.ack); clearTimeout(j.t); if (r.pend[j.k] === j) delete r.pend[j.k]; r.tell(); m.ok ? j.ok() : j.no({ code: 'rejected' }); }
-      });
-      c.on('close', again); jobs.forEach((j, id) => c.send({ k: j.k, v: j.v, n: id })); say('');
+    r.stop = () => r.links.forEach(c => c.end(true));
+    r.write = async (k, v) => {
+      const d = { t: Math.max(Date.now(), (r.docs[k]?.t || 0) + 1), v }, old = r.docs[k]; r.docs[k] = d; r.tell();
+      const iv = crypto.getRandomValues(new Uint8Array(12)), body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(k) }, key, enc.encode(JSON.stringify(d))));
+      const msg = new Uint8Array(12 + body.length); msg.set(iv); msg.set(body, 12);
+      const opt = { qos: 1, retain: true, ...(O.version === 5 ? { properties: { messageExpiryInterval: KEEP } } : {}) };
+      const sent = r.links.map(c => new Promise((ok, no) => c.publish(topic + k, msg, opt, e => e ? no(e) : ok())));
+      try { await Promise.race([Promise.any(sent), wait(15000).then(() => { throw 0; })]); }
+      catch { if (r.docs[k] === d) { if (old) r.docs[k] = old; else delete r.docs[k]; r.tell(); } throw { code: 'unavailable' }; }
     };
-    async function again() {
-      if (busy || r.dead) return; busy = true; say(LOST); try { conn.close(); } catch {}
-      while (!r.dead) {
-        try { if (r.peer.destroyed) r.peer = await openPeer(); const c = await connect(r.peer, code); busy = false; if (r.dead) c.close(); else attach(c); return; } catch { await wait(3000); }
-      }
-    }
-    try { attach(await connect(r.peer, code)); } catch (e) { r.peer.destroy(); throw e; }
-    const beat = setInterval(() => { if (busy) return; if (++miss > 4) return again(); try { conn.send({ ping: 1 }); } catch {} }, 5000);
-    r.write = (k, v) => new Promise((ok, no) => {
-      const j = { k, v, ok, no }, id = ++n; r.pend[k] = j; jobs.set(id, j); r.tell();
-      j.t = setTimeout(() => { jobs.delete(id); if (r.pend[k] === j) delete r.pend[k]; r.tell(); no({ code: 'unavailable' }); }, 20000);
-      if (!busy) try { conn.send({ k, v, n: id }); } catch {}
-    });
-    r.stop = () => { r.dead = true; clearInterval(beat); r.peer.destroy(); };
+    if (!await Promise.race([first, wait(15000)])) { r.stop(); throw { code: 'unavailable' }; }
     return r;
   }
 
   const close = () => { room?.stop(); room = null; say(''); };
   async function find(code) { // 방이 있으면 연결해 두고 true
     if (room?.code === code) return true;
-    close();
-    if (ls('host-' + code)) { try { room = await host(code); return true; } catch (e) { if (e.type !== 'unavailable-id') throw e; } }
-    try { room = await guest(code); return true; } catch (e) { if (e.type === 'peer-unavailable') return false; throw e; }
+    close(); const r = await open(code);
+    for (let i = 0; i < 20 && !r.docs.meta?.v; i++) await wait(200);
+    if (!r.docs.meta?.v) { r.stop(); return false; }
+    await wait(400); r.ready = true; room = r; return true;
   }
   const listen = (code, f, bad) => {
     const r = room; if (r?.code !== code) { queueMicrotask(() => bad?.({ code: 'unavailable' })); return () => {}; }
-    r.subs.add(f); if (r.ready) queueMicrotask(() => r.subs.has(f) && f(r.view()));
+    r.subs.add(f); queueMicrotask(() => r.subs.has(f) && f(r.view()));
     return () => { r.subs.delete(f); if (!r.subs.size && room === r) setTimeout(() => { if (!r.subs.size && room === r) close(); }, 1500); };
   };
   const write = async (p, v) => {
     const [code, k] = split(p);
-    if (!k) { close(); const old = ls('host-last'); if (old && old !== code) try { localStorage.removeItem('host-' + old); } catch {} room = await host(code); return; }
+    if (!k) { close(); const r = await open(code); try { await r.write('meta', v); } catch (e) { r.stop(); throw e; } r.ready = true; room = r; return; }
     if (room?.code !== code) throw { code: 'unavailable' };
     return room.write(k, v);
   };
@@ -108,8 +77,7 @@
     onSnapshot(f, bad) { const [c, k] = split(p); return listen(c, d => f(snap(k, d[k])), bad); }
   });
   const db = {
-    direct: true,
-    doc,
+    direct: true, doc,
     collection: c => ({
       doc: id => doc(c + '/' + id),
       onSnapshot(f, bad) { const [code, k] = split(c), pre = k + '/'; return listen(code, d => f({ metadata: meta, docs: Object.keys(d).filter(x => x.startsWith(pre)).map(x => snap(x.slice(pre.length), d[x])) }), bad); }

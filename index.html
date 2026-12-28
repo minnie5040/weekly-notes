@@ -46,7 +46,7 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 <section id="room" hidden><h2>채팅</h2><p id="rule">내 캐릭터가 누구인지, 이름과 역할은 밝히지 마세요.</p><div id="chat" tabindex="0" aria-live="polite"></div><form id="say"><input id="msg" maxlength="200" placeholder="메시지" aria-label="채팅 메시지" autocomplete="off"><button>보내기</button></form></section></div>
 <button id="quit" hidden>이번 판 그만두기</button>
 <details><summary>규칙</summary><ul>
-<li>새 방을 만들면 플레이 코드가 나와요. 같은 코드를 넣은 사람끼리 4명까지 한 방에서 해요. 방을 만든 사람이 창을 닫으면 게임이 멈춰요.</li>
+<li>새 방을 만들면 플레이 코드가 나와요. 같은 코드를 넣은 사람끼리 4명까지 한 방에서 해요.</li>
 <li>플레이어는 9명이에요. 사람마다 1명씩 맡고, 나머지는 봇이 맡아요. 누가 누구를 맡았는지는 끝날 때 공개돼요.</li>
 <li>마피아 2명, 경찰 1명, 의사 1명, 시민 5명이에요. 봇이 마피아일 수도 있어요.</li>
 <li>내가 나가면 남은 판은 지켜봐요. 그래도 내 편이 이기면 나도 이겨요.</li>
@@ -59,7 +59,7 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 </ul><p>채팅에는 참가할 때 쓴 이름이 보여요. 캐릭터와 연결되는 말은 하지 마세요.</p><p>Esc나 오른쪽 아래 점을 누르면 이름표만 남아요.</p></details>
 </main>
 <button id="dock" aria-label="접기, 펼치기"><i></i></button>
-<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
 <script src="net.js"></script>
 <script>
 {
@@ -344,13 +344,13 @@ const askName=()=>{const n=$('ename').value.trim();if(!n){err='이름을 써 주
 const enter=(c,n)=>{err='';code=c;want=n;ready=false;latest=null;$('name').value=n;$('body').innerHTML=last='<p>연결하는 중이에요.</p>';try{location.hash=c.toLowerCase()}catch{}ls('mafia-room',c);go(remote(dbase,c),uid);draw()};
 let opening=false;const busyMsg=t=>{$('body').innerHTML=last=`<p>${t}</p>`};
 async function makeRoom(){const n=askName();if(!n||opening)return;opening=true;err='';busyMsg('방을 만드는 중이에요.');
-  try{const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ';let c;do c=Array.from({length:4},()=>pick2(A)).join('');while(!dbase.direct&&(await dbase.doc('rooms/'+c).get()).exists);
+  try{const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ';let c;do c=Array.from({length:dbase.direct?6:4},()=>pick2(A)).join('');while(!dbase.direct&&(await dbase.doc('rooms/'+c).get()).exists);
     await dbase.doc('rooms/'+c).set({at:Date.now()});enter(c,n)}
   catch(e){err=e?.code==='invalid_argument'?DENY:'방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';draw()}opening=false}
 const pick2=a=>a[Math.floor(Math.random()*a.length)];
 $('entry').onsubmit=async e=>{e.preventDefault();const n=askName();if(!n||opening)return;const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!c){err='플레이 코드를 써 주세요.';draw();return $('code').focus()}
-  opening=true;err='';busyMsg('방을 찾는 중이에요.');try{if((await dbase.doc('rooms/'+c).get()).exists)enter(c,n);else{err='그런 코드의 방이 없어요. 코드를 다시 확인해 주세요.';draw()}}catch{err='방을 찾지 못했어요. 잠시 뒤 다시 눌러 주세요.';draw()}opening=false};
+  opening=true;err='';busyMsg('방을 찾는 중이에요.');try{if((await dbase.doc('rooms/'+c).get()).exists)enter(c,n);else{err='그런 코드의 방이 없어요. 코드를 다시 확인해 주세요. 만든 지 이틀이 지난 방은 사라져요.';draw()}}catch{err='방을 찾지 못했어요. 잠시 뒤 다시 눌러 주세요.';draw()}opening=false};
 function leave(){const p=state().phase;if(mine?.name&&(p==='lobby'||p==='end'))drop(uid);
   store?.stop?.();store=null;ready=false;latest=null;game=null;seats={};mine=null;chats={};myChat=null;code='';err='';lastC=lastG=lastN=lastLog='';V=null;$('chat').innerHTML='';$('log').innerHTML='';$('code').value='';ls('mafia-room','');try{location.hash=''}catch{}draw()}
 async function boot(d){
