@@ -51,13 +51,13 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 <li>새 방을 만들면 플레이 코드가 나와요. 같은 코드를 넣은 사람끼리 4명까지 한 방에서 해요.</li>
 <li>한 판에 캐릭터 6명이 나와요. 9명 중에서 판마다 무작위로 뽑아요. 사람마다 1명씩 맡고, 나머지는 봇이 맡아요. 누가 누구를 맡았는지는 끝날 때 공개돼요.</li>
 <li>마피아 1명, 경찰 1명, 의사 1명, 시민 3명이에요. 마피아는 반드시 사람이에요.</li>
-<li>나간 사람도 다음 대화부터 말할 수 있어요. 옅은 글씨로 보이고, 의심받은 횟수에는 안 들어가요. 투표와 밤 행동, 역할이나 조사 결과 말하기는 못 해요.</li>
-<li>내가 나가도 내 편이 이기면 나도 이겨요.</li>
+<li>죽은 사람도 다음 대화부터 말할 수 있어요. 옅은 글씨로 보이고, 의심받은 횟수에는 안 들어가요. 투표와 밤 행동, 역할이나 조사 결과 말하기는 못 해요.</li>
+<li>내가 죽어도 내 편이 이기면 나도 이겨요.</li>
 <li>낮: 발언 카드를 두 번 내고 투표해요. 모두 고르면 동시에 공개돼요. 다른 사람이 다 고르기 전까지는 취소하고 다시 고를 수 있어요.</li>
 <li>표 보는 법: 화살표(→)가 붙은 왼쪽 이름이 말한 플레이어고, 위쪽 이름이 그 대상이에요. 칸을 누르면 문장으로 보여요. 회색 칸은 의심하는 말이고, “범인”과 “결백”은 조사 결과라고 말한 거예요. 기타 칸의 역할은 스스로 밝힌 역할이에요.</li>
-<li>투표: 단독 1위이고 기권보다 표가 많아야 나가요. 나간 플레이어의 역할은 공개돼요.</li>
-<li>밤: 마피아는 한 명을 내보내고, 의사는 한 명을 지키고, 경찰은 한 명을 조사해요. 첫날 밤은 역할만 확인해요.</li>
-<li>마피아를 내보내면 시민 승리, 마피아와 다른 한 명만 남으면 마피아 승리예요.</li>
+<li>투표: 단독 1위이고 기권보다 표가 많아야 죽어요. 죽은 플레이어의 역할은 공개돼요.</li>
+<li>밤: 마피아는 한 명을 죽이고, 의사는 한 명을 지키고, 경찰은 한 명을 조사해요. 첫날 밤은 역할만 확인해요.</li>
+<li>투표로 마피아를 죽이면 시민 승리, 마피아와 다른 한 명만 남으면 마피아 승리예요.</li>
 </ul><p>채팅에는 참가할 때 쓴 이름이 보여요. 캐릭터와 연결되는 말은 하지 마세요.</p><p>Esc나 오른쪽 아래 점을 누르면 이름표만 남아요.</p></details>
 </main>
 <button id="dock" aria-label="접기, 펼치기"><i></i></button>
@@ -160,7 +160,7 @@ function run(g,docs){
       if(S.day){
         const v=L.filter(i=>maf(i)&&okT(A[i])&&!maf(A[i])).map(i=>A[i]),t=v.length?v[Math.floor(R('k')()*v.length)]:null;
         const safe=L.some(i=>S.C[i][0]==='doc'&&A[i]===t);
-        if(t!=null&&!safe){out(t);S.log.push({x:`밤사이 ${josa(NAMES[t],'이','가')} 나갔어요. ${be(ROLE[S.C[t][0]])}.`,hot:1})}else S.log.push({x:'밤사이 아무도 나가지 않았어요.'});
+        if(t!=null&&!safe){out(t);S.log.push({x:`밤사이 ${josa(NAMES[t],'이','가')} 마피아에게 죽었어요. ${be(ROLE[S.C[t][0]])}.`,hot:1})}else S.log.push({x:'밤사이 아무도 죽지 않았어요.'});
       }
       S.day++;S.round=1;S.phase='talk';if(!S.win)S.log.push({h:S.day+'일차'});
     }else if(S.phase==='talk'){
@@ -179,7 +179,7 @@ function run(g,docs){
       const n={};let no=0;L.forEach(i=>{const t=okT(A[i])&&A[i]!==i?A[i]:-1;S.votes.push({d:S.day,i,t});t<0?no++:n[t]=(n[t]||0)+1});
       S.log.push({x:'투표: '+L.map(i=>{const t=S.votes.find(v=>v.d===S.day&&v.i===i).t;return NAMES[i]+'→'+(t<0?'기권':NAMES[t])}).join(', ')});
       let t=sole(n);if(t!=null&&n[t]<=no)t=null;
-      if(t!=null){out(t);S.log.push({x:`${n[t]}표로 ${josa(NAMES[t],'이','가')} 나갔어요. ${be(ROLE[S.C[t][0]])}.`,hot:1})}else S.log.push({x:'표가 갈려서 아무도 나가지 않았어요.'});
+      if(t!=null){out(t);S.log.push({x:`${n[t]}표를 받아 ${josa(NAMES[t],'이','가')} 죽었어요. ${be(ROLE[S.C[t][0]])}.`,hot:1})}else S.log.push({x:'표가 갈려서 아무도 죽지 않았어요.'});
       S.phase='night';
     }
     S.k++;
@@ -244,7 +244,7 @@ function form(S){
     }else if(S.phase==='vote'){v.t??=-1;f=`<em class="r" style="font-style:normal;align-self:center">투표할 사람</em>`+sel(i,'t',[[-1,'기권'],...names],v.t,'투표할 플레이어').replace('<select','<select class="vote"')}
     else if(S.day&&role!=='cit'){
       const list=role==='maf'?names.filter(([j])=>S.C[j][0]!=='maf'):role==='doc'?L.map(j=>[j,NAMES[j]]):names;
-      v.t??=list[0][0];f=`<em class="dim" style="font-style:normal;align-self:center">${{maf:'내보낼 플레이어',doc:'지킬 플레이어',cop:'조사할 플레이어'}[role]}</em>`+sel(i,'t',list,v.t,'대상');
+      v.t??=list[0][0];f=`<em class="dim" style="font-style:normal;align-self:center">${{maf:'죽일 플레이어',doc:'지킬 플레이어',cop:'조사할 플레이어'}[role]}</em>`+sel(i,'t',list,v.t,'대상');
     }
     if(f)h+=`<div class="f"><b>${NAMES[i]}</b> <span class="dim" style="display:inline">${ROLE[role]}</span><span>${f}</span><div class="dim" data-p="${i}">${preview(S,i)}</div></div>`;
   }
@@ -263,7 +263,7 @@ function choice(S,st){
   const v=a['c'+i],n=t=>Number.isInteger(t)&&NAMES[t],red=t=>`<b class="r">${t}</b>`;
   if(st.phase==='talk'){const c=CARD[v?.c]||CARD.pas;return `“${c[1](n(v?.t)||'',ROLE[v?.role]?v.role:'cit')}”`}
   if(st.phase==='vote')return n(v)?`${red(n(v))}에게 투표`:'기권';
-  const w={maf:'내보내기',doc:'지키기',cop:'조사하기'}[S.C[i][0]];
+  const w={maf:'죽이기',doc:'지키기',cop:'조사하기'}[S.C[i][0]];
   return st.day&&w&&n(v)?`<b>${n(v)}</b> ${w}`:'확인';
 }
 const history=S=>{const i=own(S)[0],goneAt=S.alive[i]?1e9:S.goneK?.[i]??1e9,L=S.steps.filter(x=>x.day&&(x.k<=goneAt||x.phase==='talk'&&mine?.g===game.id&&mine.a?.['s'+x.k])&&!(x.phase==='night'&&S.C[i][0]==='cit'));
@@ -289,7 +289,7 @@ function view(S){
   if(own(S).some(i=>S.C[i][0]==='cop'))h+=S.checks.map(c=>`<p>조사 결과: ${josa(NAMES[c.t],'은','는')} ${c.m?'<b class="r">마피아예요.</b>':'마피아가 아니에요.'}</p>`).join('');
   h+=`<p class="dim">마피아 ${MAFS}명, 사람 중에 있어요.</p>`;
   if(!S.day)h+=`<p>나는 ${own(S).map(i=>`<b>${be(NAMES[i])}</b>. 역할은 <b${myMaf(S)?' class="r"':''}>${be(ROLE[S.C[i][0]])}</b>.`).join('')}</p>`;
-  return h+(S.wait.some(p=>p.id===uid)?form(S):own(S).some(i=>S.alive[i])?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><p class="dim">모두 고르면 한꺼번에 공개돼요.</p>`+(S.wait.length?`<button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:''):isGhost(S)?(sent(S)?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:'<p class="dim">나갔지만 대화는 할 수 있어요. 옅은 글씨로 보여요. 안 내도 게임은 진행돼요.</p>'+form(S)):'<p class="dim">나는 나갔어요. 다음 대화부터 다시 말할 수 있어요.</p>')+history(S);
+  return h+(S.wait.some(p=>p.id===uid)?form(S):own(S).some(i=>S.alive[i])?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><p class="dim">모두 고르면 한꺼번에 공개돼요.</p>`+(S.wait.length?`<button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:''):isGhost(S)?(sent(S)?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:'<p class="dim">죽었지만 대화는 할 수 있어요. 옅은 글씨로 보여요. 안 내도 게임은 진행돼요.</p>'+form(S)):'<p class="dim">나는 죽었어요. 다음 대화부터 다시 말할 수 있어요.</p>')+history(S);
 }
 const who=u=>u?game.order.find(p=>p.id===u)?.name||'?':'봇';
 // 표: 줄은 말한 사람, 칸은 대상
@@ -321,7 +321,7 @@ function draw(){
   if(!ready)return;
   const S=state(),play=['night','talk','vote'].includes(S.phase),end=S.phase==='end',me=S.in?own(S):[],maf=S.in&&myMaf(S);
   const rows=S.C?NAMES.map((n,i)=>{const[c,o]=S.C[i],dead=!S.alive[i],note=end?`${ROLE[c]}, ${esc(who(o))}`:me.includes(i)?`나, ${ROLE[c]}`:maf&&c==='maf'?'마피아 동료':dead?ROLE[c]:'';
-    return `<tr${me.includes(i)?' class="mine"':''}><td>${n}</td><td>${dead?'나감':'참여'}</td><td><i${c==='maf'&&note?' class="r"':''}>${note}</i></td></tr>`}).join(''):NAMES.map(n=>`<tr><td>${n}</td><td></td><td></td></tr>`).join('');
+    return `<tr${me.includes(i)?' class="mine"':''}><td>${n}</td><td><i>${dead?'죽음':'생존'}</i></td><td><i${c==='maf'&&note?' class="r"':''}>${note}</i></td></tr>`}).join(''):NAMES.map(n=>`<tr><td>${n}</td><td></td><td></td></tr>`).join('');
   if(rows!==lastR)$('rows').innerHTML=lastR=rows;
   const h=(err?`<p class="r">${esc(err)}</p>`:'')+(netMsg?`<p class="${/끊겼/.test(netMsg)?'r':'dim'}">${esc(netMsg)}</p>`:'')+(solo?'<p class="dim">공유 연결이 없어서 봇하고만 할 수 있어요.</p>':'')+view(S);
   if(h!==last){$('body').innerHTML=h;last=h}
