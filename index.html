@@ -37,9 +37,40 @@ details{margin-top:14px;color:var(--dim)}summary{cursor:pointer}ul{margin:4px 0;
 #grid .ghost td,#grid .ghost .from s,#log .ghost{color:light-dark(#a0a5aa,#72777b)}#grid .ghost .bad{background:none}
 #mine{margin-top:12px}#mine div{color:var(--dim)}#right .tick{display:flex;flex:1 1 100%;gap:6px;align-items:center;min-height:32px}.tick input{flex:none;min-height:0;width:16px;height:16px}select.vote,select.vote option:not([value="-1"]),#grid th.r{color:var(--red)}select.vote option[value="-1"]{color:var(--ink)}
 td i{font-style:normal}.mine td:first-child{font-weight:600}
-</style></head><body>
+
+#top{display:flex;gap:6px;align-items:center}#top h1{flex:1}#top select{flex:none;padding:3px 4px;color:var(--dim)}
+/* 테마: 색, 글꼴, 모서리만 바꾼다 */
+:root[data-skin=git]{--bg:light-dark(#fff,#0f141a);--ink:light-dark(#20262d,#e4eaf0);--dim:light-dark(#5b646e,#929ca7);--line:light-dark(#d3d9df,#323941);--head:light-dark(#f5f7f9,#171d24);--red:light-dark(#cb2431,#ff7b72)}
+[data-skin=git] body{font-family:-apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;font-size:14px;padding-top:0}
+[data-skin=git] #top{margin:0 -16px 10px;padding:12px 16px;background:var(--head);box-shadow:0 0 0 100vmax var(--head);clip-path:inset(0 -100vmax)}[data-skin=git] h1{font-size:15px}
+[data-skin=git] :is(select,input,.go,form button,#rule){border-radius:6px}[data-skin=git] :is(.go,form button,select){background:var(--head)}
+[data-skin=git] table{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}[data-skin=git] :is(th,td){border-width:0 0 1px}[data-skin=git] tr:last-child td{border-bottom:0}[data-skin=git] #grid :is(th,td){border-right-width:1px}[data-skin=git] #grid tr>:last-child{border-right:0}
+[data-skin=git] #right .go{background:light-dark(#1c7f37,#23803a);border-color:transparent;color:#fff;font-weight:600}[data-skin=git] #tabs .on{border-color:#e8713c}
+:root[data-skin=term]{--bg:light-dark(#fbfaf5,#0c0f0c);--ink:light-dark(#1d2a1f,#9fe8a8);--dim:light-dark(#5d6a5f,#64a06c);--line:light-dark(#cfd3c8,#243527);--head:light-dark(#efeee6,#131a14);--red:light-dark(#b3261e,#ff7a6b)}
+:root[data-skin=term]{--line:light-dark(#cfd3c8,#26392a)}
+[data-skin=term] :is(body,button,input,select){font-family:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding","Nanum Gothic Coding",monospace}
+[data-skin=term] h1::before{content:"$ ";color:var(--dim)}[data-skin=term] h2::before{content:"> ";color:var(--dim)}
+[data-skin=term] :is(th,td){border-width:0;padding-block:2px}[data-skin=term] th{background:none;border-bottom:1px dashed var(--dim)}[data-skin=term] tfoot td{border-top:1px dashed var(--dim)}
+[data-skin=term] .opts{border:0}[data-skin=term] .opts button{border:0}[data-skin=term] .opts button::before{content:"- "}
+[data-skin=term] .go{border:0;padding-inline:0}[data-skin=term] .go::before{content:"[ "}[data-skin=term] .go::after{content:" ]"}
+[data-skin=term] #grid .bad{background:light-dark(#dfe3d6,#1f3323)}
+:root[data-skin=slack]{--bg:light-dark(#fff,#1b1d21);--ink:light-dark(#1f1e20,#d5d6d8);--dim:light-dark(#646266,#9b9da1);--line:light-dark(#dedde0,#3a3c41);--head:light-dark(#f7f6f8,#26282d);--red:light-dark(#c9184a,#ff7d97);--side:light-dark(#4a1f4d,#251529)}
+[data-skin=slack] body{font-family:"Lato","Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:14px}
+[data-skin=slack] :is(#top,#head,#newer,.cols>table,#room,main>details,#quit){--bg:var(--side);--ink:#f6eef7;--dim:#cdb8d0;--line:#ffffff2e;--head:#ffffff1a;--red:#ffb0bf;color:var(--ink)}
+[data-skin=slack] #quit,[data-skin=slack] main>details{color:var(--dim)}
+[data-skin=slack] .cols>table :is(th,td){border:0;background:none}[data-skin=slack] .cols>table tr.mine{background:#ffffff1f}
+[data-skin=slack] :is(select,input,.go,form button,#rule){border-radius:8px}[data-skin=slack] #right .go{background:light-dark(#0b6e52,#0f7a5b);border-color:transparent;color:#fff;font-weight:700}
+@media(min-width:800px){[data-skin=slack] body{background:linear-gradient(90deg,var(--side) 362px,var(--bg) 362px) fixed}[data-skin=slack] :is(#top,#head,#newer,main>details,#quit){max-width:330px}[data-skin=slack] .cols{column-gap:36px}[data-skin=slack] #right{margin-top:-24px}}
+@media(max-width:799px){[data-skin=slack] body{background:var(--side)}[data-skin=slack] #right{background:var(--bg);margin:14px -16px 0;padding:4px 16px 16px}}
+:root[data-skin=claude]{--bg:light-dark(#faf8f3,#262522);--ink:light-dark(#38352f,#ece8df);--dim:light-dark(#6f6a60,#a9a398);--line:light-dark(#e3ded2,#403d38);--head:light-dark(#f1ede3,#302e2a);--red:light-dark(#b23a2e,#ff8f7c)}
+[data-skin=claude] body{font-size:14px;line-height:1.6}[data-skin=claude] :is(h1,h2){font-family:Georgia,"Noto Serif KR","AppleMyungjo","Batang",serif;font-size:17px;font-weight:500}
+[data-skin=claude] :is(select,input,.go,form button,#rule){border-radius:10px}[data-skin=claude] #right .go{background:light-dark(#b4583a,#c2674a);border-color:transparent;color:#fff}
+[data-skin=claude] table{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}[data-skin=claude] :is(th,td){border-width:0 0 1px}[data-skin=claude] tr:last-child td{border-bottom:0}[data-skin=claude] #grid :is(th,td){border-right-width:1px}[data-skin=claude] #grid tr>:last-child{border-right:0}
+[data-skin=claude] #grid .bad{background:light-dark(#ecdccb,#5a4438)}
+[data-skin=claude] .opts button{border-radius:8px}
+</style><script>try{const R=document.documentElement,k=localStorage.getItem('skin'),m=localStorage.getItem('mode');if(k)R.dataset.skin=k;if(m==='light'||m==='dark')R.dataset.theme=m}catch{}</script></head><body>
 <main>
-<h1>주간 업무 정리</h1><p id="head" hidden><span class="dim">플레이 코드</span> <b id="codeNow"></b><button class="link" id="copy">복사</button><button class="link" id="leave">방 나가기</button></p>
+<div id="top"><h1>주간 업무 정리</h1><select id="skin" aria-label="테마"><option value="">기본</option><option value="git">깃허브 느낌</option><option value="term">터미널</option><option value="slack">슬랙 느낌</option><option value="claude">클로드 느낌</option></select><select id="mode" aria-label="화면 밝기"><option value="light">라이트</option><option value="dark">다크</option></select></div><p id="head" hidden><span class="dim">플레이 코드</span> <b id="codeNow"></b><button class="link" id="copy">복사</button><button class="link" id="leave">방 나가기</button></p>
 <p id="newer" class="r" hidden>새 버전이 나왔어요. <button class="link" id="reload">새로고침</button></p><div class="cols"><table><thead><tr><th>이름</th><th>상태</th><th>비고</th></tr></thead><tbody id="rows"></tbody></table>
 <div id="right"><div id="game"><div id="body" aria-live="polite"><p>연결하는 중이에요.</p></div><div id="wait"></div>
 <form id="entry" hidden><label>이름<input id="ename" maxlength="8" autocomplete="off"></label><label>플레이 코드<input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>코드로 참가</button><button type="button" id="make">새 방 만들기</button></form>
@@ -234,7 +265,8 @@ function run(g,docs){
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
 const DENY='이 계정은 볼 수만 있어요. 만든 사람에게 편집할 수 있는 권한으로 초대해 달라고 하세요.';
-const BUILD=7; // 규칙이나 화면을 바꿀 때 version.json과 함께 올린다
+const RULES=7; // 같이 할 수 있는 규칙 버전. 게임 규칙이 달라질 때만 올린다
+const BUILD=8; // 화면 버전. 고칠 때마다 version.json과 함께 올린다
 let newer=0;
 let store=null,uid='',game=null,seats={},mine=null,ready=false,busy=0,chain=Promise.resolve(),err='',seen='',solo=false;
 const cls=document.body.classList;
@@ -242,7 +274,7 @@ const cls=document.body.classList;
 function local(){let s={},g=null;const f=[];const fire=()=>f.forEach(x=>x(s,g));
   return{sub(cb){f.push(cb);fire()},async seat(id,d){s={...s};d?s[id]=d:delete s[id];fire()},async game(d){g=d;fire()},chats(){},chat(){}}}
 function remote(db,code){
-  const base='rooms/'+code+'/',S=db.collection(base+'seats'),G=db.doc(base+'state/g'+BUILD),C=db.collection(base+'chat'),off=[];
+  const base='rooms/'+code+'/',S=db.collection(base+'seats'),G=db.doc(base+'state/g'+RULES),C=db.collection(base+'chat'),off=[];
   return{sub(cb){let s=null,g,gd=false;const go=()=>s&&gd&&cb(s,g);
       const bad=e=>{err='연결이 끊겼어요. 페이지를 새로 고쳐 주세요.';draw()};
       off.push(S.onSnapshot(q=>{if(q.metadata.fromCache&&!q.metadata.hasPendingWrites&&!s)return;s={};q.docs.forEach(d=>s[d.id]=d.data());go()},bad));
@@ -259,8 +291,8 @@ const drop=id=>{const d={...seats[id],name:null};seats={...seats,[id]:d};if(id==
 
 
 function state(){
-  const people=Object.entries(seats).filter(([,s])=>s&&!s.bot&&typeof s.name==='string'&&s.ver===BUILD).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).slice(0,4).map(([id,s])=>({id,name:s.name}));
-  if(!game||game.over||game.v!==BUILD)return{phase:'lobby',people};
+  const people=Object.entries(seats).filter(([,s])=>s&&!s.bot&&typeof s.name==='string'&&s.ver===RULES).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).slice(0,4).map(([id,s])=>({id,name:s.name}));
+  if(!game||game.over||game.v!==RULES)return{phase:'lobby',people};
   try{return{...run(game,seats),people,in:game.order.some(p=>p.id===uid)}}catch(e){console.error(e);return{phase:'lobby',people}}
 }
 let netMsg='',dbase=null,code='',want='',chats={},myChat=null,lastC='';
@@ -272,7 +304,7 @@ function drawChat(S){
 }
 let map=[],D={k:'',v:{}};
 const opts=a=>'<div class="opts">'+a.map(([t,f])=>`<button data-o="${map.push(f)-1}">${esc(t)}</button>`).join('')+'</div>';
-const begin=()=>{const now=state(),p=now.people;if(!p.length||!['lobby','end'].includes(now.phase))return;const g=newGame(p);game=g;write(st=>st.game(g));draw()};
+const begin=()=>{const now=state(),p=now.people;if(!p.length||!['lobby','end'].includes(now.phase))return;const g={...newGame(p),by:mine?.name||''};game=g;write(st=>st.game(g));draw()};
 const own=S=>S.C.flatMap((c,i)=>c[1]===uid?[i]:[]),myMaf=S=>own(S).some(i=>S.C[i][0]==='maf');
 const sel=(i,f,list,v,lab,hide)=>`<select data-c="${i}" data-f="${f}" aria-label="${lab}"${hide?' hidden':''}>${list.map(([k,t])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const isGhost=S=>S.phase==='talk'&&own(S).some(i=>!S.alive[i]);
@@ -316,7 +348,7 @@ function undo(){
   const S=state();if(!S.wait?.length||S.wait.some(p=>p.id===uid)||mine?.g!==game.id)return;
   const a={...mine.a};delete a['s'+S.k];put({a});
 }
-const stale=()=>Object.values(seats).filter(x=>x&&!x.bot&&typeof x.name==='string'&&x.ver!==BUILD).map(x=>esc(x.name)).join(', ');
+const stale=()=>Object.values(seats).filter(x=>x&&!x.bot&&typeof x.name==='string'&&x.ver!==RULES).map(x=>esc(x.name)).join(', ');
 const mafText=n=>`마피아는 ${MAFS}명이고, ${n>=3?'그중 한 명은 반드시 사람이에요.':'그중에 사람이 있을 수도 없을 수도 있어요.'}`;
 function view(S){
   map=[];
@@ -325,7 +357,7 @@ function view(S){
     if(S.phase==='end'){
       const w=S.win==='cit';
       h=`<h2>${w?'시민 승리':'마피아 승리'}${S.in?myMaf(S)===!w?', 내가 이겼어요':', 내가 졌어요':''}</h2><p>${w?'마피아를 모두 찾았어요.':'마피아를 다 찾지 못했어요.'} 마피아: ${S.C.flatMap((c,i)=>c[0]==='maf'?[`<b class="r">${NAMES[i]}</b> (${esc(who(c[1]))})`]:[]).join(', ')}</p>`;
-    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 캐릭터 ${SIZE}명 중 ${SIZE-S.people.length}명은 봇이 맡아요.</p>${stale()?`<p class="r">예전 화면을 열어둔 사람: ${stale()}. 새로고침해야 같이 할 수 있어요.</p>`:''}<p>${mafText(S.people.length)}</p>`;
+    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 캐릭터 ${SIZE}명 중 ${SIZE-S.people.length}명은 봇이 맡아요.</p>${stale()?`<p class="r">예전 화면을 열어둔 사람: ${stale()}. 새로고침해야 같이 할 수 있어요.</p>`:''}<p>${mafText(S.people.length)}</p>${mine?.name?'<p class="dim">누구든 시작하기를 누르면 모두 같이 시작돼요.</p>':''}`;
     if(S.phase==='end'&&S.in)h+=history(S);
     if(!mine?.name)return h;
     return h+opts([[S.phase==='end'?'한 판 더':'시작하기',begin],...S.people.filter(p=>p.id!==uid).map(p=>[p.name+' 빼기',()=>drop(p.id)])]);
@@ -333,6 +365,7 @@ function view(S){
   if(!S.in)return '<h2>다른 사람들이 하는 중이에요</h2><p>이번 판이 끝나면 참가할 수 있어요.</p>';
   let h=`<h2>${S.phase==='night'?(S.day?S.day+'일차 밤':'첫날 밤'):S.day+'일차 낮, '+(S.phase==='vote'?'<span class="r">투표</span>':`대화 ${S.round}/${ROUNDS}`)}</h2>`;
   h+=`<p class="dim">${mafText(game.order.length)}</p>`;
+  if(!S.day&&typeof game.by==='string'&&game.by&&game.by!==mine?.name)h+=`<p><b>${esc(game.by)}</b> 님이 시작했어요.</p>`;
   if(!S.day)h+=`<p>나는 ${own(S).map(i=>`<b>${be(NAMES[i])}</b>. 직업은 <b${myMaf(S)?' class="r"':''}>${be(ROLE[S.C[i][0]])}</b>.`).join('')}</p>`;
   {const i=own(S)[0],[c,,fake]=S.C[i];h+=`<p>${S.day?`<b>${ROLE[c]}</b> `:''}${SKILL[c]}${fake?` 가짜 직업은 <b>${ROLE[fake]}</b>, 이 판에는 없는 직업이라 그런 척해도 돼요.`:''}</p>`+S.notes.filter(x=>x.i===i).map(x=>`<p>${x.x}</p>`).join('')}
   return h+(S.wait.some(p=>p.id===uid)?form(S):own(S).some(i=>S.alive[i])?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><p class="dim">모두 고르면 한꺼번에 공개돼요.</p>`+(S.wait.length?`<button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:''):isGhost(S)?(sent(S)?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:'<p class="dim">죽었지만 대화는 할 수 있어요. 옅은 글씨로 보여요. 안 내도 게임은 진행돼요.</p>'+form(S)):'<p class="dim">나는 죽었어요. 다음 대화부터 다시 말할 수 있어요.</p>')+history(S);
@@ -411,13 +444,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing)toggle()});
 addEventListener('visibilitychange',draw);
 function seat(n){
   const used=Object.entries(seats).filter(([k])=>k!==uid).map(([,s])=>s.name);let k=2,x=n;while(used.includes(x))x=n+k++;
-  ls('mafia-name',n);put({name:x,at:Date.now(),ver:BUILD})}
+  ls('mafia-name',n);put({name:x,at:Date.now(),ver:RULES})}
 $('join').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();n?seat(n):$('name').focus()};
 $('say').onsubmit=e=>{e.preventDefault();const x=$('msg').value.trim();if(!x)return;
   const c={name:mine?.name||game?.order?.find(p=>p.id===uid)?.name||'?',msgs:[...((myChat||chats[uid])?.msgs||[]),{t:Date.now(),x}].slice(-50)};
   $('msg').value='';myChat=c;$('chat').scrollTop=1e6;write(st=>st.chat(uid,c));draw();$('chat').scrollTop=1e6};
 const go=(st,id)=>{store=st;uid=id;st.chats(c=>{if(store!==st)return;chats=c;if(!busy&&(c[uid]?.msgs?.at(-1)?.t||0)>=(myChat?.msgs.at(-1).t||0))myChat=null;draw()});st.sub((s,g)=>{if(store!==st)return;latest=[s,g];ready=true;sync();
-    if(!busy&&mine?.name&&!(mine.ver>=BUILD))put({ver:BUILD});
+    if(!busy&&mine?.name&&!(mine.ver>=RULES))put({ver:RULES});
     if(want){const n=want;want='';const S=state();if(!mine?.name&&['lobby','end'].includes(S.phase)&&S.people.length<4)seat(n);else if(!mine?.name&&S.people.length>=4)err='이 방은 이미 4명이에요.'}
     draw()})};
 const askName=()=>{const n=$('ename').value.trim();if(!n){err='이름을 써 주세요.';draw();$('ename').focus()}else ls('mafia-name',n);return n};
@@ -451,6 +484,9 @@ addEventListener('net',e=>{netMsg=e.detail;draw()});
 $('jobs').innerHTML=Object.keys(SKILL).map(k=>`<b>${ROLE[k]}</b>: ${SKILL[k]}`).join('<br>');
 const checkBuild=async()=>{try{const v=(await(await fetch('version.json',{cache:'no-store'})).json()).build;if(v>BUILD&&v!==newer){newer=v;draw()}}catch{}};
 checkBuild();setInterval(checkBuild,60000);addEventListener('visibilitychange',()=>document.hidden||checkBuild());
+{const R=document.documentElement,k=$('skin'),m=$('mode'),sys=matchMedia('(prefers-color-scheme:dark)');
+  k.value=R.dataset.skin||'';const cur=()=>{m.value=R.dataset.theme||(sys.matches?'dark':'light')};cur();sys.addEventListener('change',cur);
+  k.onchange=()=>{R.dataset.skin=k.value;ls('skin',k.value)};m.onchange=()=>{R.dataset.theme=m.value;ls('mode',m.value)}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({en:$('ename').value,co:$('code').value,m:$('msg').value,n:$('name').value,D,fold:cls.contains('fold')}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
