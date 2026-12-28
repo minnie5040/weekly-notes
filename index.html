@@ -34,6 +34,7 @@ details{margin-top:14px;color:var(--dim)}summary{cursor:pointer}ul{margin:4px 0;
 #grid{table-layout:fixed;margin-top:4px}#grid th,#grid td{padding:4px 0;text-align:center;overflow-wrap:normal;white-space:nowrap}#grid .from{text-align:left;padding-left:3px;letter-spacing:-.4px}#grid .from s{float:right;text-decoration:none;color:var(--dim);padding-right:2px}#grid [data-q]{cursor:pointer}#grid .pick{outline:2px solid var(--ink);outline-offset:-2px}#pick{min-height:20px}
 #grid .bad{background:light-dark(#e3e5e8,#444746)}#grid .self{background:var(--head);color:var(--dim)}#grid .me{font-weight:600;color:var(--ink)}#grid tfoot td{color:var(--dim)}#grid tfoot .top{color:var(--ink);font-weight:600}
 #news{margin-top:8px}#full{margin-top:8px}#full #log{color:var(--ink)}@media(pointer:coarse){#tabs button{min-height:44px}}
+#mine{margin-top:12px}#mine div{color:var(--dim)}select.vote,select.vote option:not([value="-1"]),#grid th.r{color:var(--red)}select.vote option[value="-1"]{color:var(--ink)}
 td i{font-style:normal}.mine td:first-child{font-weight:600}
 </style></head><body>
 <main>
@@ -47,24 +48,25 @@ td i{font-style:normal}.mine td:first-child{font-weight:600}
 <button id="quit" hidden>이번 판 그만두기</button>
 <details><summary>규칙</summary><ul>
 <li>새 방을 만들면 플레이 코드가 나와요. 같은 코드를 넣은 사람끼리 4명까지 한 방에서 해요.</li>
-<li>플레이어는 9명이에요. 사람마다 1명씩 맡고, 나머지는 봇이 맡아요. 누가 누구를 맡았는지는 끝날 때 공개돼요.</li>
-<li>마피아 2명, 경찰 1명, 의사 1명, 시민 5명이에요. 봇이 마피아일 수도 있어요.</li>
+<li>한 판에 캐릭터 6명이 나와요. 9명 중에서 판마다 무작위로 뽑아요. 사람마다 1명씩 맡고, 나머지는 봇이 맡아요. 누가 누구를 맡았는지는 끝날 때 공개돼요.</li>
+<li>마피아 1명, 경찰 1명, 의사 1명, 시민 3명이에요. 마피아는 반드시 사람이에요.</li>
 <li>내가 나가면 남은 판은 지켜봐요. 그래도 내 편이 이기면 나도 이겨요.</li>
-<li>낮: 발언 카드를 세 번 내고 투표해요. 모두 고르면 동시에 공개돼요.</li>
+<li>낮: 발언 카드를 두 번 내고 투표해요. 모두 고르면 동시에 공개돼요. 다른 사람이 다 고르기 전까지는 취소하고 다시 고를 수 있어요.</li>
 <li>표 보는 법: 화살표(→)가 붙은 왼쪽 이름이 말한 플레이어고, 위쪽 이름이 그 대상이에요. 칸을 누르면 문장으로 보여요. 회색 칸은 의심하는 말이고, “범인”과 “결백”은 조사 결과라고 말한 거예요. 기타 칸의 역할은 스스로 밝힌 역할이에요.</li>
 <li>투표: 단독 1위이고 기권보다 표가 많아야 나가요. 나간 플레이어의 역할은 공개돼요.</li>
 <li>밤: 마피아는 한 명을 내보내고, 의사는 한 명을 지키고, 경찰은 한 명을 조사해요. 첫날 밤은 역할만 확인해요.</li>
-<li>마피아끼리 고른 사람이 다르면 둘 중 한 명이 무작위로 정해져요.</li>
-<li>마피아를 모두 내보내면 시민 승리, 마피아 수가 나머지와 같아지면 마피아 승리예요.</li>
+<li>마피아를 내보내면 시민 승리, 마피아와 다른 한 명만 남으면 마피아 승리예요.</li>
 </ul><p>채팅에는 참가할 때 쓴 이름이 보여요. 캐릭터와 연결되는 말은 하지 마세요.</p><p>Esc나 오른쪽 아래 점을 누르면 이름표만 남아요.</p></details>
 </main>
 <button id="dock" aria-label="접기, 펼치기"><i></i></button>
 <script src="mqtt.min.js?v=5.10.4"></script>
-<script src="net.js?v=2"></script>
+<script src="net.js?v=3"></script>
 <script>
 {
 /*LOGIC*/
-const ROLE={maf:'마피아',cop:'경찰',doc:'의사',cit:'시민'},NAMES=['치이카와','하치와레','우사기','모몽가','쿠리만쥬','랏코','시사','카니','오데'];
+const ROLE={maf:'마피아',cop:'경찰',doc:'의사',cit:'시민'},CAST=['치이카와','하치와레','우사기','모몽가','쿠리만쥬','랏코','시사','카니','오데'];
+const DECK=['maf','cop','doc','cit','cit','cit'],SIZE=DECK.length,ROUNDS=2,MAFS=DECK.filter(r=>r==='maf').length;
+let NAMES=CAST.slice(0,SIZE); // 판마다 9명 중에서 뽑는다
 const jong=w=>(w.charCodeAt(w.length-1)-44032)%28>0,josa=(w,a,b)=>w+(jong(w)?a:b),be=w=>w+(jong(w)?'이에요':'예요');
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const seeded=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+1831565813|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -81,14 +83,14 @@ const CARD={
   hit:['조사 결과: 마피아',t=>`제가 조사했어요. ${josa(t,'은','는')} 마피아예요.`,'t'],
   clr:['조사 결과: 아님',t=>`제가 조사했어요. ${josa(t,'은','는')} 마피아가 아니에요.`,'t']};
 function newGame(people){
-  let chars;
-  do{
-    const roles=shuffle(['maf','maf','cop','doc','cit','cit','cit','cit','cit']);
-    const own=shuffle([...people.map(p=>p.id),...Array(9).fill('')].slice(0,9));
-    chars=roles.map((r,i)=>[r,own[i]]);
-  }while(people.some(p=>{const m=chars.filter(c=>c[1]===p.id).map(c=>c[0]);return m.includes('maf')&&m.some(r=>r!=='maf'&&r!=='cit')||m[0]==='maf'&&m[1]==='maf'}));
-  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v:3,order:people.map(p=>({id:p.id,name:p.name})),sub:{},deal:btoa(JSON.stringify(chars))};
+  // 첫 마피아는 반드시 사람, 마피아가 더 있으면 봇
+  const hum=shuffle(people.map(p=>p.id)),bots=Array(SIZE-hum.length).fill(''),own=[],rest=DECK.slice(MAFS);
+  for(let i=0;i<MAFS;i++)own.push(['maf',(i?bots:hum.length?hum:bots).pop()]);
+  shuffle([...hum,...bots]).forEach((u,i)=>own.push([rest[i],u]));
+  const chars=shuffle(own),cast=shuffle(CAST).slice(0,SIZE);
+  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v:4,cast,order:people.map(p=>({id:p.id,name:p.name})),sub:{},deal:btoa(JSON.stringify(chars))};
 }
+const lastTalk=S=>S.round>1?S.talk.filter(e=>e.d===S.day&&e.r===S.round-1):S.talk.filter(e=>e.d===S.day-1&&e.r===ROUNDS);
 const live=S=>S.alive.flatMap((a,i)=>a?[i]:[]);
 function sus(S,i,j){
   const C=S.C,me=C[i][0],W={sus:1,odd:.8,lie:.6,ask:.15,tru:-.9,agr:-.3,hit:1.9,clr:-1.3},used=new Set;
@@ -113,12 +115,12 @@ function sus(S,i,j){
 const rank=(S,i)=>live(S).filter(j=>j!==i&&!(S.C[i][0]==='maf'&&S.C[j][0]==='maf')).map(j=>[j,sus(S,i,j)]).sort((a,b)=>b[1]-a[1]);
 function botTalk(S,i,R){
   const me=S.C[i][0],q=rank(S,i),top=q[0][0],low=q[q.length-1][0],mine=S.talk.filter(e=>e.i===i),r=R();
-  const last=S.talk.filter(e=>e.d===S.day&&e.r===S.round-1),said=(c,t)=>mine.some(e=>e.d===S.day&&e.c===c&&e.t===t);
+  const last=lastTalk(S),said=(c,t)=>mine.some(e=>e.d===S.day&&e.c===c&&e.t===t);
   if(me==='cop'){
     const m=S.checks.find(c=>c.m&&S.alive[c.t]);if(m&&!said('hit',m.t))return{c:'hit',t:m.t};
     const c=S.checks.find(c=>!c.m&&S.alive[c.t]&&!mine.some(e=>e.c==='clr'&&e.t===c.t));if(c&&S.day>1&&r<.45)return{c:'clr',t:c.t};
   }
-  const hit=S.talk.find(e=>e.d===S.day&&e.c==='hit'&&e.t===i&&S.alive[e.i]);if(hit&&!said('lie',hit.i))return{c:'lie',t:hit.i};
+  const hit=last.find(e=>e.c==='hit'&&e.t===i&&S.alive[e.i]);if(hit&&!said('lie',hit.i))return{c:'lie',t:hit.i};
   if(me==='maf'&&S.day>1&&(mine.some(e=>e.c==='hit')?r<.05:r<.07)&&!said('hit',top))return{c:'hit',t:top};
   if(last.some(e=>e.c==='ask'&&e.t===i)&&!said('sus',top))return{c:'sus',t:top};
   const o=[[.36,'sus',top],[.12,'odd',top],[.13,'tru',low],[.1,'ask',q[Math.floor(R()*q.length)][0]],[.08,'rol']];
@@ -135,15 +137,17 @@ function botNight(S,i,R,others){
   return null;
 }
 const sole=n=>{const s=Object.entries(n).sort((a,b)=>b[1]-a[1]);return s[0]&&(!s[1]||s[1][1]<s[0][1])?+s[0][0]:null};
-// 모든 기기가 같은 입력으로 같은 결과를 계산한다. 단계: 밤 → 대화 3번 → 투표 → 밤 ...
+// 모든 기기가 같은 입력으로 같은 결과를 계산한다. 단계: 밤 → 대화 2번 → 투표 → 밤 ...
 function run(g,docs){
-  const S={id:g.id,C:JSON.parse(atob(g.deal)),k:0,day:0,round:0,phase:'night',alive:Array(9).fill(true),gone:[],talk:[],votes:[],checks:[],log:[],win:null,wait:[]};
+  if(Array.isArray(g.cast)&&g.cast.length===SIZE&&g.cast.every(n=>CAST.includes(n)))NAMES=g.cast;
+  const S={id:g.id,C:JSON.parse(atob(g.deal)),steps:[],k:0,day:0,round:0,phase:'night',alive:Array(SIZE).fill(true),gone:[],talk:[],votes:[],checks:[],log:[],win:null,wait:[]};
   const auto=u=>!u||g.sub?.[u]!=null&&S.k>=g.sub[u],okT=t=>Number.isInteger(t)&&S.alive[t];
-  const out=i=>{S.alive[i]=false;S.gone.push(i);const m=live(S).filter(j=>S.C[j][0]==='maf').length;S.win=!m?'cit':m>=live(S).length-m?'maf':null};
+  const out=i=>{S.alive[i]=false;S.gone.push(i);(S.goneK??={})[i]=S.k;const m=live(S).filter(j=>S.C[j][0]==='maf').length;S.win=!m?'cit':m>=live(S).length-m?'maf':null};
   while(S.k<200){
     const L=live(S),hum=g.order.filter(p=>!auto(p.id)&&L.some(i=>S.C[i][1]===p.id));
     const act=u=>docs[u]?.g===g.id?docs[u].a?.['s'+S.k]:null;
     S.wait=hum.filter(p=>!act(p.id));if(S.wait.length)return S;
+    S.steps.push({k:S.k,day:S.day,phase:S.phase,round:S.round});
     const R=i=>seeded(g.id+':'+S.k+':'+i),A={},human=L.filter(i=>!auto(S.C[i][1])),bots=L.filter(i=>auto(S.C[i][1]));
     human.forEach(i=>A[i]=act(S.C[i][1])['c'+i]);
     if(S.phase==='night'){
@@ -162,7 +166,7 @@ function run(g,docs){
         return{d:S.day,r:S.round,i,c:e.c,t:CARD[e.c][2]==='t'?e.t:null,...(CARD[e.c][2]==='r'?{role:e.r}:{})}});
       say.forEach(e=>{S.log.push({i:e.i,x:CARD[e.c][1](e.t!=null?NAMES[e.t]:'',e.role),r:S.round})});
       S.talk.push(...say);
-      if(S.round<3)S.round++;else S.phase='vote';
+      if(S.round<ROUNDS)S.round++;else S.phase='vote';
     }else{
       bots.forEach(i=>A[i]=botVote(S,i,R(i)));
       const n={};let no=0;L.forEach(i=>{const t=okT(A[i])&&A[i]!==i?A[i]:-1;S.votes.push({d:S.day,i,t});t<0?no++:n[t]=(n[t]||0)+1});
@@ -205,7 +209,7 @@ const drop=id=>{const d={...seats[id],name:null};seats={...seats,[id]:d};if(id==
 
 function state(){
   const people=Object.entries(seats).filter(([,s])=>s&&!s.bot&&typeof s.name==='string').sort((a,b)=>(a[1].at||0)-(b[1].at||0)).slice(0,4).map(([id,s])=>({id,name:s.name}));
-  if(!game||game.over||game.v!==3)return{phase:'lobby',people};
+  if(!game||game.over||game.v!==4)return{phase:'lobby',people};
   try{return{...run(game,seats),people,in:game.order.some(p=>p.id===uid)}}catch(e){console.error(e);return{phase:'lobby',people}}
 }
 let netMsg='',dbase=null,code='',want='',chats={},myChat=null,lastC='';
@@ -228,7 +232,7 @@ function form(S){
     if(S.phase==='talk'){
       v.c??='pas';v.t??=names[0][0];v.role??='cit';
       f=sel(i,'c',Object.entries(CARD).map(([k,c])=>[k,c[0]]),v.c,'발언 카드')+sel(i,'t',names,v.t,'대상',CARD[v.c][2]!=='t')+sel(i,'role',Object.entries(ROLE),v.role,'역할',CARD[v.c][2]!=='r');
-    }else if(S.phase==='vote'){v.t??=-1;f=sel(i,'t',[[-1,'기권'],...names],v.t,'투표할 플레이어')}
+    }else if(S.phase==='vote'){v.t??=-1;f=`<em class="r" style="font-style:normal;align-self:center">투표할 사람</em>`+sel(i,'t',[[-1,'기권'],...names],v.t,'투표할 플레이어').replace('<select','<select class="vote"')}
     else if(S.day&&role!=='cit'){
       const list=role==='maf'?names.filter(([j])=>S.C[j][0]!=='maf'):role==='doc'?L.map(j=>[j,NAMES[j]]):names;
       v.t??=list[0][0];f=`<em class="dim" style="font-style:normal;align-self:center">${{maf:'내보낼 플레이어',doc:'지킬 플레이어',cop:'조사할 플레이어'}[role]}</em>`+sel(i,'t',list,v.t,'대상');
@@ -238,11 +242,26 @@ function form(S){
   const n=S.phase==='talk'?'이대로 내기':S.phase==='vote'?'투표하기':h?'정하기':'확인했어요';
   return h+`<button class="go" data-o="${map.push(send)-1}">${n}</button>`;
 }
-const preview=(S,i)=>{const v=D.v[i];if(S.phase!=='talk')return'';const c=CARD[v.c];return '“'+c[1](NAMES[v.t],v.role)+'”'};
+const preview=(S,i)=>{const v=D.v[i];if(S.phase==='vote')return v.t<0?'이번에는 기권해요.':`<b class="r">${NAMES[v.t]}</b>에게 투표해요.`;if(S.phase!=='talk')return'';const c=CARD[v.c];return '“'+c[1](NAMES[v.t],v.role)+'”'};
 function send(){
   const S=state(),a={};if(!S.wait?.some(p=>p.id===uid))return;
   own(S).filter(i=>S.alive[i]).forEach(i=>{const v=D.v[i]||{};a['c'+i]=S.phase==='talk'?{c:v.c,...(CARD[v.c][2]==='t'?{t:v.t}:{}),...(CARD[v.c][2]==='r'?{role:v.role}:{})}:v.t??null});
   put({g:game.id,a:{...(mine?.g===game.id?mine.a:{}),['s'+S.k]:a}});
+}
+// 내가 낸 선택을 글로 보여준다
+function choice(S,st){
+  const i=own(S)[0],a=mine?.g===game.id?mine.a?.['s'+st.k]:null;if(!a)return'봇이 대신 골랐어요';
+  const v=a['c'+i],n=t=>Number.isInteger(t)&&NAMES[t],red=t=>`<b class="r">${t}</b>`;
+  if(st.phase==='talk'){const c=CARD[v?.c]||CARD.pas;return `“${c[1](n(v?.t)||'',ROLE[v?.role]?v.role:'cit')}”`}
+  if(st.phase==='vote')return n(v)?`${red(n(v))}에게 투표`:'기권';
+  const w={maf:'내보내기',doc:'지키기',cop:'조사하기'}[S.C[i][0]];
+  return st.day&&w&&n(v)?`<b>${n(v)}</b> ${w}`:'확인';
+}
+const history=S=>{const i=own(S)[0],goneAt=S.alive[i]?1e9:S.goneK?.[i]??1e9,L=S.steps.filter(x=>x.day&&x.k<=goneAt&&!(x.phase==='night'&&S.C[i][0]==='cit'));
+  return L.length?`<div id="mine"><h2>내 선택 기록</h2>${L.map(x=>`<div>${x.day}일차 ${{talk:'대화 '+x.round,vote:'투표',night:'밤'}[x.phase]}: ${choice(S,x)}</div>`).join('')}</div>`:''};
+function undo(){
+  const S=state();if(!S.wait?.length||S.wait.some(p=>p.id===uid)||mine?.g!==game.id)return;
+  const a={...mine.a};delete a['s'+S.k];put({a});
 }
 function view(S){
   map=[];
@@ -250,16 +269,18 @@ function view(S){
     let h='';
     if(S.phase==='end'){
       const w=S.win==='cit';
-      h=`<h2>${w?'시민 승리':'마피아 승리'}${S.in?myMaf(S)===!w?', 내가 이겼어요':', 내가 졌어요':''}</h2><p>${w?'마피아를 모두 찾았어요.':'마피아를 다 찾지 못했어요.'} 마피아: ${S.C.flatMap((c,i)=>c[0]==='maf'?[`<b class="r">${NAMES[i]}</b> (${esc(who(c[1]))})`]:[]).join(', ')}</p>`;
-    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 플레이어 ${9-S.people.length}명은 봇이 맡아요.</p>`;
+      h=`<h2>${w?'시민 승리':'마피아 승리'}${S.in?myMaf(S)===!w?', 내가 이겼어요':', 내가 졌어요':''}</h2><p>${w?'마피아를 찾았어요.':'마피아를 찾지 못했어요.'} 마피아: ${S.C.flatMap((c,i)=>c[0]==='maf'?[`<b class="r">${NAMES[i]}</b> (${esc(who(c[1]))})`]:[]).join(', ')}</p>`;
+    }else h=`<h2>${mine?.name?'참가했어요':'이름을 쓰고 참가하세요'}</h2><p>${S.people.length?`지금 ${S.people.length}명이에요: ${S.people.map(p=>esc(p.name)).join(', ')}.`:'아직 아무도 없어요.'} 캐릭터 ${SIZE}명 중 ${SIZE-S.people.length}명은 봇이 맡아요.</p><p>마피아는 ${MAFS}명이고, 반드시 사람 중에 있어요.</p>`;
+    if(S.phase==='end'&&S.in)h+=history(S);
     if(!mine?.name)return h;
     return h+opts([[S.phase==='end'?'한 판 더':'시작하기',begin],...S.people.filter(p=>p.id!==uid).map(p=>[p.name+' 빼기',()=>drop(p.id)])]);
   }
   if(!S.in)return '<h2>다른 사람들이 하는 중이에요</h2><p>이번 판이 끝나면 참가할 수 있어요.</p>';
-  let h=`<h2>${S.phase==='night'?(S.day?S.day+'일차 밤':'첫날 밤'):S.day+'일차 낮, '+(S.phase==='vote'?'투표':`대화 ${S.round}/3`)}</h2>`;
+  let h=`<h2>${S.phase==='night'?(S.day?S.day+'일차 밤':'첫날 밤'):S.day+'일차 낮, '+(S.phase==='vote'?'<span class="r">투표</span>':`대화 ${S.round}/${ROUNDS}`)}</h2>`;
   if(own(S).some(i=>S.C[i][0]==='cop'))h+=S.checks.map(c=>`<p>조사 결과: ${josa(NAMES[c.t],'은','는')} ${c.m?'<b class="r">마피아예요.</b>':'마피아가 아니에요.'}</p>`).join('');
+  h+=`<p class="dim">마피아 ${MAFS}명, 사람 중에 있어요.</p>`;
   if(!S.day)h+=`<p>나는 ${own(S).map(i=>`<b>${be(NAMES[i])}</b>. 역할은 <b${myMaf(S)?' class="r"':''}>${be(ROLE[S.C[i][0]])}</b>.`).join('')}</p>`;
-  return h+(S.wait.some(p=>p.id===uid)?form(S):own(S).some(i=>S.alive[i])?'<p class="dim">냈어요. 모두 고르면 한꺼번에 공개돼요.</p>':'<p class="dim">나는 나갔어요. 남은 판을 지켜보세요.</p>');
+  return h+(S.wait.some(p=>p.id===uid)?form(S):own(S).some(i=>S.alive[i])?`<p>내 선택: ${choice(S,{k:S.k,day:S.day,phase:S.phase})}</p><p class="dim">모두 고르면 한꺼번에 공개돼요.</p>`+(S.wait.length?`<button class="go" data-o="${map.push(undo)-1}">취소하고 다시 고르기</button>`:''):'<p class="dim">나는 나갔어요. 남은 판을 지켜보세요.</p>')+history(S);
 }
 const who=u=>u?game.order.find(p=>p.id===u)?.name||'?':'봇';
 // 표: 줄은 말한 사람, 칸은 대상
@@ -276,8 +297,8 @@ function grid(S,me){
   const tabs=(at>0?to(end(days[at-1]),'‹',0,'전날'):'')+`<b>${cur.d}일차</b>`+all.filter(x=>x.d===cur.d).map(x=>to(x,x.r===4?'투표':'대화 '+x.r,x.r===cur.r)).join('')+(at<days.length-1?to(end(days[at+1]),'›',0,'다음 날'):'');
   const E=cur.r===4?S.votes.filter(e=>e.d===cur.d).map(e=>({i:e.i,t:e.t<0?null:e.t,c:'vote'})):S.talk.filter(e=>e.d===cur.d&&e.r===cur.r);
   const P=E.map(e=>e.i),m=i=>me.includes(i)?' me':'',n=P.map(j=>E.filter(e=>e.t===j&&BAD.test(e.c)).length),mx=Math.max(...n);
-  const h=`<colgroup><col style="width:66px">${P.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th></th>${P.map(j=>`<th class="${m(j)}" title="${NAMES[j]}">${NAMES[j].slice(0,2)}</th>`).join('')}<th>기타</th></tr></thead><tbody>`+
-   E.map(e=>`<tr><td class="from${m(e.i)}">${NAMES[e.i]}<s>→</s></td>${P.map(j=>j===e.i?'<td class="self"></td>':e.t===j?`<td data-q="&lt;b>${NAMES[e.i]}&lt;/b> → &lt;b>${NAMES[j]}&lt;/b>: ${e.c==='vote'?'투표했어요.':CARD[e.c][1](NAMES[j])}" class="${BAD.test(e.c)?'bad':''}${e.c==='hit'?' r':''}">${e.c==='vote'?'표':SHORT[e.c]}</td>`:'<td></td>').join('')}<td class="dim">${e.c==='rol'?ROLE[e.role].slice(0,3):e.c==='pas'?'넘김':e.c==='vote'&&e.t==null?'기권':''}</td></tr>`).join('')+
+  const h=`<colgroup><col style="width:66px">${P.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th></th>${P.map(j=>`<th class="${m(j)}${cur.r===4&&E.some(e=>e.t===j)?' r':''}" title="${NAMES[j]}">${NAMES[j].slice(0,2)}</th>`).join('')}<th>기타</th></tr></thead><tbody>`+
+   E.map(e=>`<tr><td class="from${m(e.i)}">${NAMES[e.i]}<s>→</s></td>${P.map(j=>j===e.i?'<td class="self"></td>':e.t===j?`<td data-q="&lt;b>${NAMES[e.i]}&lt;/b> → &lt;b>${NAMES[j]}&lt;/b>: ${e.c==='vote'?'투표했어요.':CARD[e.c][1](NAMES[j])}" class="${BAD.test(e.c)?'bad':''}${e.c==='hit'||e.c==='vote'?' r':''}">${e.c==='vote'?'표':SHORT[e.c]}</td>`:'<td></td>').join('')}<td class="dim">${e.c==='rol'?ROLE[e.role].slice(0,3):e.c==='pas'?'넘김':e.c==='vote'&&e.t==null?'기권':''}</td></tr>`).join('')+
    `</tbody><tfoot><tr><td class="from">${cur.r===4?'받은 표':'의심받음'}</td>${n.map(x=>`<td class="${x&&x===mx?'top':''}">${x||''}</td>`).join('')}<td></td></tr></tfoot>`;
   return[tabs,h];
 }
@@ -314,7 +335,7 @@ $('grid').addEventListener('click',e=>{const c=e.target.closest('[data-q]');if(!
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset.c)return;
   const i=+t.dataset.c,v=D.v[i];v[t.dataset.f]=t.dataset.f==='t'?+t.value:t.value;
   const S=state(),box=t.closest('.f');if(S.phase==='talk'){const k=CARD[v.c][2];box.querySelector('[data-f=t]').hidden=k!=='t';box.querySelector('[data-f=role]').hidden=k!=='r'}
-  box.querySelector('[data-p]').textContent=preview(S,i);
+  box.querySelector('[data-p]').innerHTML=preview(S,i);
 });
 const toggle=()=>{cls.toggle('fold');draw()};
 document.addEventListener('click',e=>{
