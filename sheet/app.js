@@ -99,8 +99,15 @@
   const lists = {}, lkey = s => s ? s.t + ':' + s.id : '';
   async function fetchList(src, more) {
     const k = lkey(src), l = lists[k] ||= { list: [], next: 0, on: false }; if (l.on || (l.done && !more)) return; l.on = true; l.err = ''; drawList();
-    try { let pages = more ? 2 : 3; do { const r = await DATA.chars(src, l.next); const has = new Set(l.list.map(x => x.alt + x.img)); l.list.push(...r.list.filter(x => !has.has(x.alt + x.img))); l.next = r.next; l.done = true; drawList(); } while (l.next && --pages > 0); if (!l.list.length) l.err = '정리된 목록이 없는 작품이에요. 위에서 캐릭터 이름으로 찾거나 사진을 직접 넣어 주세요.'; } catch (e) { l.err = /fetch/i.test(e.message) ? '캐릭터를 불러오지 못했어요. 회사 네트워크에서 막혔을 수 있어요.' : e.message; }
+    if (!l.done) try { const c = await idb('kv', 'get', 'list3:' + k); if (c && Date.now() - c.at < 7 * 864e5) { Object.assign(l, { list: c.list, next: c.next, done: true, on: false }); rename(src, l.list); return drawList(); } } catch {}
+    try { let pages = more ? 2 : 3; do { const r = await DATA.chars(src, l.next); const has = new Set(l.list.map(x => x.alt + x.img)); l.list.push(...r.list.filter(x => !has.has(x.alt + x.img))); l.next = r.next; l.done = true; rename(src, r.list); drawList(); } while (l.next && --pages > 0); if (!l.list.length) l.err = '정리된 목록이 없는 작품이에요. 위에서 캐릭터 이름으로 찾거나 사진을 직접 넣어 주세요.'; } catch (e) { l.err = /fetch/i.test(e.message) ? '캐릭터를 불러오지 못했어요. 짧은 시간에 많이 찾으면 잠시 막히니 1분 뒤에 다시 해보세요. 계속 안 되면 네트워크에서 막힌 걸 수 있어요.' : e.message; }
+    if (l.done && l.list.length && !l.err) idb('kv', 'put', { at: Date.now(), list: l.list, next: l.next }, 'list3:' + k).catch(() => {});
     l.on = false; drawList();
+  }
+  function rename(src, list) { // 예전 자동 이름으로 등록된 칸을 한국 공식 이름으로 바꾼다. 직접 고친 이름은 그대로 둔다
+    const s = sh(), b = clone(s), to = {}; list.forEach(x => x.old?.forEach(o => { to[o] ||= x; }));
+    s.cols.forEach(col => { if (lkey(col.src) !== lkey(src)) return; s.rows.forEach(r => { const c = r.c[col.id], x = c && to[c.n]; if (x && mine(r) && (c.img === x.img || c.org === x.img || col.rep?.[c.n])) c.n = x.n; }); if (host()) Object.keys(col.rep || {}).forEach(k => { if (to[k]) { col.rep[to[k].n] ||= col.rep[k]; delete col.rep[k]; } }); });
+    if (JSON.stringify(s) !== JSON.stringify(b)) { push(s, b); save(); grid(); }
   }
   const users = (col, f) => sh().rows.filter(r => r.c[col.id] && f(r.c[col.id]));
   function drawList() {

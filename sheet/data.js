@@ -74,12 +74,62 @@
     for (const ch of w.normalize('NFKC').replace(/ッ[クグ]$/, '1').replace(/ッ[トド]$/, '2').replace(/ッ[プブ]$/, '3').replace(/ッ/g, '').replace(/イェ/g, 'イエ')) { if (ch in { 1: 1, 2: 1, 3: 1 }) { if (!fin({ 1: 1, 2: 19, 3: 17 }[ch])) return null; continue; } if (ch === 'ー') continue; if (ch === 'ン') { if (!fin(4)) return null; } else if (ch in SM) { const c = out.at(-1); if (c === undefined) return null; let cho = Math.floor((c - 0xac00) / 588); if (c === 54980 && 'ァィェォ'.includes(ch)) cho = 17; const prev = Math.floor((c - 0xac00) % 588 / 28); out[out.length - 1] = 0xac00 + (cho * 21 + (cho === 11 && prev === 13 ? { ィ: 16, ェ: 15, ォ: 14 }[ch] ?? SM[ch] : SM[ch])) * 28; } else if (KT[ch]) out.push(KT[ch].charCodeAt(0)); else return null; }
     return out.length ? String.fromCharCode(...out) : null;
   }
+  // 서양식 이름은 영어 철자를 같이 보고 한국식으로 옮긴다: ギルベルト + Gilbert -> 길베르트
+  const CL = { 15: 'ckqxg', 0: 'g', 9: 'sczt', 12: 'jgzsd', 16: 't', 14: 'ctz', 3: 'dt', 2: 'n', 18: 'hfpw', 17: 'pf', 7: 'bv', 6: 'm', 5: 'lr' }, VO = /[aeiouy]/;
+  function spell(k, latin) {
+    const e = latin.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), out = []; let at = 0;
+    const chars = [...k.normalize('NFKC').replace(/ッ(?=[^トドクグプブ])/g, '')], open = () => out.length && !out.at(-1)[2];
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i], last = out.at(-1);
+      if (ch === 'ー' || ch === 'ッ') continue; if (ch === 'ン') { if (!open()) return null; last[2] = 4; const j = e.slice(at).search(/[nm]/); if (j >= 0 && j < 4) at += j + 1; continue; }
+      if (ch in SM) { if (!last) return null; if (last[0] === 18 && 'ァィェォ'.includes(ch)) last[0] = 17; last[1] = last[0] === 11 && last[1] === 20 && ch === 'ェ' ? 7 : last[0] === 11 && last[1] === 13 ? { ィ: 16, ェ: 15, ォ: 14 }[ch] ?? SM[ch] : (last[0] === 12 || last[0] === 14) && 'ャュョ'.includes(ch) ? { ャ: 0, ュ: 13, ョ: 8 }[ch] : ch === 'ャ' && 'cg'.includes(last[3] || '-') ? 1 : SM[ch]; continue; }
+      if (ch === 'ワ' && last && last[0] === 18 && last[1] === 8 && /^wh/.test(e.slice(Math.max(0, at - 2)))) { last[1] = 9; continue; }
+      if (!KT[ch]) return null; const v = KT[ch].charCodeAt(0) - 0xac00; let c = Math.floor(v / 588), j = Math.floor(v % 588 / 28), small = chars[i + 1] in SM, L = '', bare = false, er = false;
+      if (c !== 11) { let f = -1; for (let x = at; x < Math.min(e.length, at + 5); x++) if (CL[c]?.includes(e[x])) { f = x; break; }
+        if (f >= 0) { L = e[f]; let z = f + 1; while (e[z] === L || (e[z] === 'h' && 'tpcgs'.includes(L)) || (e[z] === 'k' && L === 'c')) z++; const end = z >= e.length; bare = end || !VO.test(e[z]) || /^es?$/.test(e.slice(z)); er = /^(er|or|ur)([^aeiouy]|$)/.test(e.slice(z)); at = z; } else bare = i === chars.length - 1 && !VO.test(e.at(-1) || 'a'); }
+      if (!small && bare && (j === 13 || j === 18 || (j === 8 && (c === 16 || c === 3)))) {
+        if (c === 5 && L === 'l' && open()) { last[2] = 8; continue; } if (c === 6 && open()) { last[2] = 16; continue; }
+        if (c === 0 && last?.[2] === 4) { last[2] = 21; continue; } const stop = { 15: 1, 17: 17, 16: 19 }[c]; if (stop && open() && last[1] !== 18 && (chars[i - 1] === 'ッ' || (c !== 16 && 'トスツ'.includes(chars[i + 1])))) { last[2] = stop; continue; }
+        if (c === 18) c = 17; j = 18;
+      } else if (c === 5 && j === 18) j = 13; else if (L === 'f' && c === 18) c = 17; else if (er && j === 0 && chars[i + 1] === 'ー') j = 4;
+      if (c === 5 && L === 'l' && open() && j !== 18 && !(last[0] === 5 && last[1] === 18)) last[2] = 8;
+      out.push([c, j, 0, L]);
+    }
+    return out.length ? out.map(([c, j, b]) => String.fromCharCode(0xac00 + (c * 21 + j) * 28 + b)).join('') : null;
+  }
+  const near = (a, b) => a && b && far(jamo(a), jamo(b)) <= .34 ? a : b;
   function hangul(n) {
-    const kt = (n.native || '').replace(/\s*[(（].*$/, '').trim(); if (/^[ァ-ヴー・＝=\s゠]+$/.test(kt)) { const k = kt.split(/[・＝=\s゠]+/).filter(Boolean).map(kata); if (k.length && k.every(Boolean)) return k.join(' '); }
+    const kt = (n.native || '').replace(/\s*[(（].*$/, '').trim(); if (/^[ァ-ヴー・＝=\s゠]+$/.test(kt)) { const ks = kt.split(/[・＝=\s゠]+/).filter(Boolean), en = String(n.full || [n.first, n.last].filter(Boolean).join(' ')).trim().split(/\s+/), k = ks.map((x, i) => (en.length === ks.length && (kana(en[i]) === null || /[lvxq]/i.test(en[i])) && spell(x, en[i])) || near(en.length === ks.length && kana(en[i]), kata(x))); if (k.length && k.every(Boolean)) return k.join(' '); }
     if (HAN.test(n.native || '')) return n.native;
     if (!/[぀-ヿ一-鿿]/.test(n.native || '')) return null;
     const west = /[・＝=]/.test(n.native), parts = (west ? [n.first, n.last] : [n.last, n.first]).filter(Boolean).flatMap(x => x.trim().split(/\s+/));
     const k = parts.map(kana); return k.length && k.every(Boolean) ? k.join(' ') : null;
+  }
+
+  // 한국 공식 이름 찾기: 이름표(names.js) -> 위키백과 등장인물 문서 -> 위키데이터 -> 소리대로
+  const jp = s => String(s || '').normalize('NFKC').replace(/[(（].*$/, '').replace(/[\s・･=＝゠\u{E0100}-\u{E01EF}]/gu, '').replace(/竃/g, '竈').replace(/禅/g, '禪');
+  const table = (window.KONAMES || []).map(([w, t]) => [w, Object.fromEntries(t.split('|').map(x => { const i = x.trim().indexOf(' '); return [jp(x.trim().slice(0, i)), x.trim().slice(i + 1)]; }))]);
+  const official = (n, work) => { for (const k of [jp(n.native), jp(n.full)]) if (k) for (const [w, m] of table) if ((!w || w.test(work)) && Object.hasOwn(m, k)) return m[k]; return ''; };
+  const jamo = s => [...s.replace(/[^가-힣]/g, '')].flatMap(c => { const v = c.charCodeAt(0) - 0xac00; return [Math.floor(v / 588), 100 + Math.floor(v % 588 / 28), ...(v % 28 ? [200 + v % 28] : [])]; });
+  const far = (a, b) => { let p = b.map((_, i) => i + 1); p.unshift(0); a.forEach((x, i) => { const q = [i + 1]; b.forEach((y, j) => q.push(Math.min(q[j] + 1, p[j + 1] + 1, p[j] + (x === y ? 0 : 1)))); p = q; }); return p[b.length] / Math.max(a.length, b.length, 1); };
+  const books = {};
+  const book = src => books[src.id] ||= (async () => { // 위키백과 "○○의 등장인물 목록"에서 이름을 모은다
+    const base = String(src.name || '').replace(/^극장판\s*/, '').replace(/\s*[:：(].*$/, '').replace(/\s*\d+(기|기편)?$/, ''), key = norm(base), W = p => J('https://ko.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&' + new URLSearchParams(p));
+    if (!HAN.test(base) || key.length < 2) return null;
+    const s = await W({ action: 'query', list: 'search', srsearch: base + ' 등장인물 목록', srlimit: 8 }), hit = s.query.search.map(x => x.title).find(t => /등장인물/.test(t) && norm(t.replace(/의?\s*등장인물.*$/, '')).replace(/만화|애니메이션/g, '') === key); if (!hit) return null;
+    const w = (await W({ action: 'parse', page: hit, prop: 'wikitext', redirects: 1 })).parse.wikitext.replace(/\{\{(?:llang|lang|언어)\|\w+\|([^{}]*)\}\}/g, '$1').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/\[\[:?(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/&nbsp;/g, ' ');
+    const pair = {}, bold = new Set();
+    for (const m of w.matchAll(/([가-힣][가-힣A-Za-z=・·. ]{0,24}?)'{0,3}\s*[(（]([^()（）\n]*[ぁ-ヿ一-鿿][^()（）\n]*)[)）]/g)) { const p = m[2].split(/[,、，\/]/).map(x => x.trim()), k = jp(p.find(x => /[ぁ-ヿ一-鿿]/.test(x)).replace(/^[^:]*:/, '')), loc = p.slice(1).find(x => /^[가-힣 ]{2,8}$/.test(x)); pair[k] ||= { n: m[1].replace(/[=・·]/g, ' ').trim(), loc }; }
+    for (const m of w.matchAll(/'''([^'\n]{2,40})'''|^=+\s*([^=\n]{2,30}?)\s*=+$/gm)) { const n = (m[1] || m[2]).replace(/[(（].*$/, '').replace(/^\d+번\s*/, '').replace(/[=・·]/g, ' ').trim(); if (/^[가-힣. D]{2,24}$/.test(n)) bold.add(n); }
+    return { pair, bold: [...bold].map(n => [n, jamo(n)]) };
+  })().catch(() => { delete books[src.id]; return null; });
+  async function naming(nodes, src) { // 캐릭터마다 { n: 보여줄 이름, old: 예전에 쓰던 자동 이름들 }
+    const clean = s => (s || '').replace(/\s/g, ''), [ko, bk] = await Promise.all([koNames(nodes.map(x => clean(x.name.native)), 'ja'), src ? book(src) : null]), work = src?.name || '';
+    return nodes.map(({ name: x }) => {
+      const wd = ko[clean(x.native)], sound = hangul(x), plain = (x.native || '').split(/[・＝=\s゠]+/).filter(Boolean).map(kata), before = plain.length && plain.every(Boolean) ? plain.join(' ') : '', p = bk?.pair[jp(x.native)]; let near = '';
+      if (bk && sound && !wd && !p) { const a = jamo(sound), best = bk.bold.map(([n, j]) => [far(a, j), n]).sort((m, n) => m[0] - n[0])[0]; if (best && a.length >= 6 && best[0] <= .25) near = best[1]; }
+      const n = official(x, work) || p?.loc || wd || p?.n || near || sound || x.full; return { n, old: [...new Set([wd, sound, before, x.full, p?.n].filter(v => v && v !== n))] };
+    });
   }
 
   const lit = s => JSON.stringify(s);
@@ -89,6 +139,7 @@
     const m = {}; for (const r of b) { const k = r.n.value, v = r.ko.value.replace(/\s*\(.*\)$/, ''); if (HAN.test(v)) m[k] ||= v; } return m;
   }
 
+  const face = x => /default\.(jpg|png)$/.test(x.image?.large || '') ? '' : x.image?.large || '';
   async function pages(r) {
     const ps = (r.query?.pages || []).filter(p => !/[/:]/.test(p.title) && !/^(list of|characters?$|playable|category)/i.test(p.title)), ko = await koNames(ps.map(p => p.title.replace(/\s*\(.*\)$/, '')), 'en');
     return ps.sort((a, b) => !!b.thumbnail - !!a.thumbnail).map(p => { const t = p.title.replace(/\s*\(.*\)$/, ''); return { n: ko[t] || t, alt: p.title, img: p.thumbnail?.source || '' }; });
@@ -96,8 +147,8 @@
   async function look(src, q) { // 목록에 없는 캐릭터를 이름으로 찾는다
     if (src.t === 'al') {
       let names = [q]; if (HAN.test(q)) { const s = await soft(J(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=ko&format=json&limit=5&origin=*`), {}); if (s.search?.length) names = (await soft(sparql(`SELECT ?e WHERE{VALUES ?i{${s.search.map(x => 'wd:' + x.id).join(' ')}} ?i rdfs:label ?e FILTER(lang(?e)="ja")}`), [])).map(b => b.e.value).concat(q); }
-      const rs = await Promise.all([...new Set(names)].slice(0, 4).map(x => gql('query($q:String){Page(perPage:6){characters(search:$q){name{full native first last} image{large}}}}', { q: x }).then(d => d.Page.characters))), all = rs.flat(), clean = s => (s || '').replace(/\s/g, ''), ko = await koNames(all.map(x => clean(x.name.native)), 'ja');
-      return all.map(x => ({ n: ko[clean(x.name.native)] || hangul(x.name) || x.name.full, alt: [x.name.full, x.name.native, q].filter(Boolean).join(' '), img: /default\.(jpg|png)$/.test(x.image?.large || '') ? '' : x.image?.large || '' }));
+      const rs = await Promise.all([...new Set(names)].slice(0, 4).map(x => gql('query($q:String){Page(perPage:6){characters(search:$q){name{full native first last} image{large}}}}', { q: x }).then(d => d.Page.characters))), all = rs.flat(), nm = await naming(all, null);
+      return all.map((x, i) => ({ ...nm[i], alt: [x.name.full, x.name.native, q, ...nm[i].old].filter(Boolean).join(' '), img: face(x) }));
     }
     let t = q; if (HAN.test(q)) { const s = await soft(J(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=ko&format=json&limit=5&origin=*`), {}); if (s.search?.length) t = (await soft(sparql(`SELECT ?e WHERE{VALUES ?i{${s.search.map(x => 'wd:' + x.id).join(' ')}} ?i rdfs:label ?e. FILTER(lang(?e)="en") FILTER EXISTS{?i wdt:P1441|wdt:P1080|wdt:P8345 ?x}}`), []))[0]?.e.value || q; }
     const r = await J(`https://${src.id}.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(t)}&gsrlimit=8&gsrnamespace=0&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&formatversion=2&origin=*`);
@@ -107,8 +158,8 @@
   async function chars(src, next) { // -> {list:[{n, alt, img}], next}
     if (src.t === 'al') {
       const p = next || 1, d = await gql('query($i:Int,$p:Int){Media(id:$i){characters(sort:[ROLE,FAVOURITES_DESC],page:$p,perPage:25){pageInfo{hasNextPage} nodes{name{full native first last} image{large}}}}}', { i: src.id, p });
-      const c = d.Media.characters, clean = s => (s || '').replace(/\s/g, ''), ko = await koNames(c.nodes.map(x => clean(x.name.native)), 'ja');
-      return { list: c.nodes.map(x => ({ n: ko[clean(x.name.native)] || hangul(x.name) || x.name.full, alt: [x.name.full, x.name.native].filter(Boolean).join(' '), img: /default\.(jpg|png)$/.test(x.image?.large || '') ? '' : x.image?.large || '' })), next: c.pageInfo.hasNextPage ? p + 1 : 0 };
+      const c = d.Media.characters, nm = await naming(c.nodes, src);
+      return { list: c.nodes.map((x, i) => ({ ...nm[i], alt: [x.name.full, x.name.native, ...nm[i].old].filter(Boolean).join(' '), img: face(x) })), next: c.pageInfo.hasNextPage ? p + 1 : 0 };
     }
     if (src.t === 'fd') {
       const get = (cat, cont) => J(`https://${src.id}.fandom.com/api.php?action=query&generator=categorymembers&gcmtitle=${encodeURIComponent('Category:' + cat)}&gcmlimit=50&gcmnamespace=0&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&formatversion=2&origin=*${cont ? '&gcmcontinue=' + encodeURIComponent(cont) : ''}`);
