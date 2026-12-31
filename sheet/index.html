@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>업무 정리</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--line:#d9dbdd;--head:#f3f4f5;--ink:#2f3336;--dim:#6a7075;--sel:#1f7a4d;--soft:#e5efe9}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;color:var(--ink);background:#fff;font:13px/1.45 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr) 296px;word-break:keep-all}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:3px 8px;cursor:pointer;border-radius:2px}button:hover{background:#e8eaec}button:disabled{color:#a9aeb2;cursor:default;background:none}
+:focus-visible{outline:2px solid var(--sel);outline-offset:-1px}
+input:not([type=range],[type=color],[type=checkbox]),select{border:1px solid #c6cacd;background:#fff;padding:4px 6px;border-radius:2px;width:100%}
+#menu{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;padding:4px 8px;background:var(--head);border-bottom:1px solid var(--line)}#menu .gap{flex:1}
+details.m{position:relative}details.m summary{list-style:none;padding:3px 8px;cursor:pointer;border-radius:2px}details.m summary::-webkit-details-marker{display:none}details.m summary:hover{background:#e8eaec}details.m div{position:absolute;z-index:30;left:0;top:100%;background:#fff;border:1px solid #c6cacd;box-shadow:0 2px 8px #0002;padding:4px 0;min-width:170px}details.m div button{display:block;width:100%;text-align:left;padding:6px 12px;border-radius:0}
+#bar{grid-column:1/-1;display:flex;border-bottom:1px solid var(--line)}#bar output{width:62px;text-align:center;padding:4px;border-right:1px solid var(--line);color:var(--dim)}#bar i{padding:4px 10px;color:var(--dim);font-family:Georgia,serif}#bar input{border:0;border-left:1px solid var(--line);border-radius:0}
+#wrap{overflow:auto;position:relative;background:#fff}#grid{position:relative;z-index:0;width:max-content;min-width:100%}#bgd{position:absolute;z-index:-1;background-size:cover;background-position:center}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content}
+td,th{border:0 solid var(--line);border-width:0 1px 1px 0;padding:0 6px;height:24px;font-weight:400;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:cell}
+th{background:var(--head);color:var(--dim);text-align:center;cursor:default;position:sticky}thead th{top:0;z-index:3}tbody th{left:0;z-index:2}thead th:first-child{left:0;z-index:4}th.on{background:var(--soft);color:var(--sel)}
+td.b{border-color:var(--bl);color:var(--bi)}td.sel{outline:2px solid var(--sel);outline-offset:-2px}td.h{font-weight:600;text-align:center}td.t{text-align:center;height:auto;padding:6px;text-overflow:clip}td.no{color:#8a9095}td.c{text-align:center}
+td.p{padding:3px;vertical-align:top;height:var(--ch)}td.p .f{height:calc(var(--ch) - 28px);overflow:hidden;display:grid;place-items:center}td.p img{width:100%;height:100%;min-height:0;object-fit:contain;display:block}td.p span{display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:20px}td.pn{vertical-align:middle}
+.bw{filter:grayscale(1)}
+#side{grid-row:3/5;grid-column:2;border-left:1px solid var(--line);overflow:auto;background:#fafafa;padding:10px 12px 24px}#side h2{font-size:13px;margin:0 0 8px;font-weight:600}#side h3{font-size:13px;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line);font-weight:600}#side p{margin:4px 0;color:var(--dim);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.row>label{flex:0 0 58px;color:var(--dim)}.row>input:not([type=color],[type=checkbox]),.row>select{flex:1}.row output{width:36px;text-align:right;color:var(--dim)}input[type=range]{accent-color:var(--sel);height:20px}input[type=color]{width:34px;height:24px;padding:1px;border:1px solid #c6cacd;background:#fff}input[type=checkbox]{accent-color:var(--sel)}
+.btn{border:1px solid #c6cacd;background:#fff;padding:4px 9px}.btn:hover{background:#eef0f1}.seg button{border:1px solid #c6cacd;background:#fff;margin-left:-1px;border-radius:0}.seg .on{background:var(--soft);color:var(--sel);font-weight:600}
+.list{border:1px solid var(--line);background:#fff;max-height:252px;overflow:auto;margin-top:4px}.list button{display:flex;gap:6px;width:100%;text-align:left;border-radius:0;border-bottom:1px solid #eceeef;padding:4px 7px}.list button b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list small,.cnt{color:var(--dim);font-size:12px;flex:none}.list .on{background:var(--soft)}.list p{padding:4px 7px}
+#code{font:600 17px/1.4 Consolas,monospace;letter-spacing:1px;user-select:all}
+#tabs{grid-column:1;display:flex;overflow-x:auto;background:var(--head);border-top:1px solid var(--line)}#tabs button{flex:none;border-radius:0;border-right:1px solid var(--line);padding:4px 12px}#tabs .on{background:#fff;color:var(--sel);font-weight:600;box-shadow:inset 0 -2px var(--sel)}
+#stat{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:2px 10px;background:var(--head);border-top:1px solid var(--line);color:var(--dim);font-size:12px;min-height:23px}#msg{flex:1;overflow:hidden;text-overflow:ellipsis}#stat input{width:90px}
+#pop{position:fixed;z-index:50;pointer-events:none;border:1px solid #b9bec2;background:#fff;padding:3px;box-shadow:0 2px 8px #0002}#pop img{display:block;max-width:var(--hv);max-height:calc(var(--hv)*1.5);min-width:40px}
+.cover #side,.cover #tabs,.cover #menu>:not(.fake),.fake{display:none}.cover #menu>.fake{display:block;padding:3px 8px}.cover #wrap{grid-column:1/-1}.cover #ftab{display:block;grid-column:1/-1;background:var(--head);border-top:1px solid var(--line)}#ftab span{display:inline-block;background:#fff;color:var(--sel);font-weight:600;padding:4px 12px;box-shadow:inset 0 -2px var(--sel)}
+@media(max-width:760px){body{grid-template:auto auto minmax(0,1fr) auto auto auto/minmax(0,1fr)}#side{grid-row:5;grid-column:1;border:0;border-top:1px solid var(--line);max-height:44vh}#tabs{grid-row:4}#stat{grid-row:6}}
+@media(pointer:coarse){input:not([type=range],[type=color],[type=checkbox]),select{font-size:16px}button,.btn,details.m summary{min-height:36px}.list button{min-height:40px;align-items:center}}
+</style></head><body>
+<div id="menu">
+<details class="m"><summary>파일</summary><div><button data-a="png">PNG 저장 (사진)</button><button data-a="pngname">PNG 저장 (이름만)</button><button data-a="backup">백업 파일 저장</button><button data-a="restore">백업 파일 불러오기</button><button data-a="delsheet">이 시트 삭제</button></div></details>
+<button data-a="undo" id="undo">되돌리기</button><button data-a="addcol">항목 추가</button><button data-a="addrow">사람 추가</button><button data-a="fmt">서식</button><button data-a="view" id="view" aria-pressed="false">사진 펼치기</button><span class="fake">파일</span><span class="fake">편집</span><span class="fake">보기</span><span class="fake">삽입</span><span class="fake">서식</span><span class="fake">데이터</span><span class="fake">도움말</span><span class="gap"></span><button data-a="share" id="share">함께 만들기</button>
+</div>
+<div id="bar"><output id="ref">A1</output><i>fx</i><input id="fx" aria-label="칸 내용" autocomplete="off" list="names"><datalist id="names"></datalist></div>
+<div id="wrap"><div id="grid"></div></div>
+<aside id="side" aria-label="편집"></aside>
+<div id="tabs"></div><div id="ftab" class="fake"><span>Sheet1</span></div>
+<div id="stat"><span id="msg" role="status">준비</span><span id="cnt"></span><input type="range" id="zoom" min="60" max="160" step="10" value="100" aria-label="화면 배율"><span id="zv">100%</span></div>
+<div id="pop" hidden></div>
+<input type="file" id="pick" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden><input type="file" id="pickjson" accept=".json,application/json" hidden>
+<script src="data.js?v=2"></script><script src="net.js?v=1"></script><script src="cut.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>

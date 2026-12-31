@@ -11,6 +11,7 @@
 - `net.js`: 공개 MQTT 중계 서버로 내용을 암호화해 주고받는 부분.
 - `version.json`: 최신 화면 버전. 열려 있는 화면이 이 값을 보고 새 버전이 나온 것을 안다.
 - `mqtt.min.js`: MQTT.js 5.10.4. 고치지 않는다.
+- `sheet/`: 게임과 별개인 취향표 페이지. `sheet/README.md`에 설명이 있다. `mqtt.min.js`만 같이 쓴다.
 
 ## 꼭 지킬 것
 
