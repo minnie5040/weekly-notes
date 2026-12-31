@@ -126,7 +126,7 @@
   async function naming(nodes, src) { // 캐릭터마다 { n: 보여줄 이름, old: 예전에 쓰던 자동 이름들 }
     const clean = s => (s || '').replace(/\s/g, ''), [ko, bk] = await Promise.all([koNames(nodes.map(x => clean(x.name.native)), 'ja'), src ? book(src) : null]), work = src?.name || '';
     return nodes.map(({ name: x }) => {
-      const wd = ko[clean(x.native)], sound = hangul(x), plain = (x.native || '').split(/[・＝=\s゠]+/).filter(Boolean).map(kata), before = plain.length && plain.every(Boolean) ? plain.join(' ') : '', p = bk?.pair[jp(x.native)]; let near = '';
+      const sound = hangul(x), w0 = ko[clean(x.native)], wd = w0 && sound && /^[ァ-ヴー]+$/.test(clean(x.native)) && far(jamo(w0), jamo(sound)) > .45 ? '' : w0, /* 한 단어 가타카나는 동명이인이 많다 */ plain = (x.native || '').split(/[・＝=\s゠]+/).filter(Boolean).map(kata), before = plain.length && plain.every(Boolean) ? plain.join(' ') : '', p = bk?.pair[jp(x.native)]; let near = '';
       if (bk && sound && !wd && !p) { const a = jamo(sound), best = bk.bold.map(([n, j]) => [far(a, j), n]).sort((m, n) => m[0] - n[0])[0]; if (best && a.length >= 6 && best[0] <= .25) near = best[1]; }
       const n = official(x, work) || p?.loc || wd || p?.n || near || sound || x.full; return { n, old: [...new Set([wd, sound, before, x.full, p?.n].filter(v => v && v !== n))] };
     });
