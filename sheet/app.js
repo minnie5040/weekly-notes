@@ -74,7 +74,7 @@
     refs: own => refsOf(s, own), blob: id => idb('img', 'get', id), state(on) { net = on ? '함께 만드는 중 · 연결됨' : '연결이 끊겼어요. 다시 연결하는 중이에요.'; if (s === sh()) say(net, 1); } }; }
   let joining = 0;
   async function enter() { // 지금 시트가 함께 만드는 방이면 연결한다
-    const tick = ++joining; room?.stop(); room = null; const s = sh(); if (s.kind !== 'room') { say('이 브라우저에 저장됨', 1); return; }
+    const tick = ++joining; room?.stop(); room = null; const s = sh(); clearTimeout(nt); nt = setTimeout(() => s === sh() && renew(s), 5000); if (s.kind !== 'room') { say('이 브라우저에 저장됨', 1); return; }
     net = '연결하는 중'; say(net, 1); s.docs ||= {}; const docs = Object.fromEntries(Object.entries(s.docs).map(([k, d]) => [k, d]));
     try { const r = await NET.open(s.code, docs, hooks(s)); if (tick !== joining) return r.stop(); room = r; s.docs = r.docs; } catch (e) { if (tick === joining) { net = e.message || '연결하지 못했어요.'; say(net, 1); } }
   }
@@ -99,15 +99,22 @@
   const lists = {}, lkey = s => s ? s.t + ':' + s.id : '';
   async function fetchList(src, more) {
     const k = lkey(src), l = lists[k] ||= { list: [], next: 0, on: false }; if (l.on || (l.done && !more)) return; l.on = true; l.err = ''; drawList();
-    if (!l.done) try { const c = await idb('kv', 'get', 'list4:' + k); if (c && Date.now() - c.at < 7 * 864e5) { Object.assign(l, { list: c.list, next: c.next, done: true, on: false }); rename(src, l.list); return drawList(); } } catch {}
+    if (!l.done) try { const c = await idb('kv', 'get', 'list5:' + k); if (c && Date.now() - c.at < 7 * 864e5) { Object.assign(l, { list: c.list, next: c.next, done: true, on: false }); rename(src, l.list); return drawList(); } } catch {}
     try { let pages = more ? 2 : 3; do { const r = await DATA.chars(src, l.next); const has = new Set(l.list.map(x => x.alt + x.img)); l.list.push(...r.list.filter(x => !has.has(x.alt + x.img))); l.next = r.next; l.done = true; rename(src, r.list); drawList(); } while (l.next && --pages > 0); if (!l.list.length) l.err = '정리된 목록이 없는 작품이에요. 위에서 캐릭터 이름으로 찾거나 사진을 직접 넣어 주세요.'; } catch (e) { l.err = /fetch/i.test(e.message) ? '캐릭터를 불러오지 못했어요. 짧은 시간에 많이 찾으면 잠시 막히니 1분 뒤에 다시 해보세요. 계속 안 되면 네트워크에서 막힌 걸 수 있어요.' : e.message; }
-    if (l.done && l.list.length && !l.err) idb('kv', 'put', { at: Date.now(), list: l.list, next: l.next }, 'list4:' + k).catch(() => {});
+    if (l.done && l.list.length && !l.err) idb('kv', 'put', { at: Date.now(), list: l.list, next: l.next }, 'list5:' + k).catch(() => {});
     l.on = false; drawList();
   }
   function rename(src, list) { // 예전 자동 이름으로 등록된 칸을 한국 공식 이름으로 바꾼다. 직접 고친 이름은 그대로 둔다
     const s = sh(), b = clone(s), to = {}; list.forEach(x => x.old?.forEach(o => { to[o] ||= x; }));
-    s.cols.forEach(col => { if (lkey(col.src) !== lkey(src)) return; s.rows.forEach(r => { const c = r.c[col.id], x = c && to[c.n]; if (x && mine(r) && (c.img === x.img || c.org === x.img || col.rep?.[c.n])) c.n = x.n; }); if (host()) Object.keys(col.rep || {}).forEach(k => { if (to[k]) { col.rep[to[k].n] ||= col.rep[k]; delete col.rep[k]; } }); });
+    s.cols.forEach(col => { if (lkey(col.src) !== lkey(src)) return; s.rows.forEach(r => { const c = r.c[col.id], x = c && to[c.n]; if (x && mine(r)) c.n = x.n; }); if (host()) Object.keys(col.rep || {}).forEach(k => { if (to[k]) { col.rep[to[k].n] ||= col.rep[k]; delete col.rep[k]; } }); });
     if (JSON.stringify(s) !== JSON.stringify(b)) { push(s, b); save(); grid(); }
+  }
+  const NAMES = 1; let nt; // 이름표가 바뀌면 이 숫자를 올린다. 내 칸의 옛 자동 이름을 천천히(요청 제한 때문에) 바꾼다
+  async function renew(s = sh()) {
+    clearTimeout(nt); if (s.names === NAMES) return;
+    const own = s.kind === 'room' ? s.rows.filter(r => r.id === s.me) : s.rows, col = s.cols.find(c => c.src?.t === 'al' && !lists[lkey(c.src)]?.done && !lists[lkey(c.src)]?.err && own.some(r => r.c[c.id]?.n));
+    if (!col) { if (s.rows.length && s.cols.length && !s.cols.some(c => lists[lkey(c.src)]?.err)) { s.names = NAMES; save(); } return; }
+    await fetchList(col.src); if (s === sh()) nt = setTimeout(() => s === sh() && renew(s), 7000);
   }
   const users = (col, f) => sh().rows.filter(r => r.c[col.id] && f(r.c[col.id]));
   function drawList() {
